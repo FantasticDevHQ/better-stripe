@@ -8,11 +8,19 @@ import type { Component, RunCtx } from "../helpers.js";
 import { runMutationOrThrow, stripReservedMetadata } from "../helpers.js";
 import { componentRef } from "../webhooks/helpers.js";
 import { getCheckoutSessionByStripeId } from "./checkout.js";
-import {
-  authorizeIntentScope,
-  resolveOneTimePrice,
-  type IntentScope,
-} from "./intents.js";
+import { authorizeIntentScope, resolveOneTimePrice } from "./intents.js";
+import type {
+  ConfirmPaymentIntentOptions,
+  PaymentIntentOwnerOptions,
+  PreparePaymentIntentOptions,
+} from "./paymentControlOptions.js";
+
+export type {
+  ConfirmPaymentIntentOptions,
+  PaymentIntentOwnerOptions,
+  PreparePaymentIntentOptions,
+  ServerPaymentEconomics,
+} from "./paymentControlOptions.js";
 
 const paymentStatuses = {
   requires_payment_method: true,
@@ -27,50 +35,12 @@ const paymentStatuses = {
 /** Closed PaymentIntent status union. Unknown provider statuses fail closed. */
 export type PaymentIntentStatus = keyof typeof paymentStatuses;
 
-/** Server-priced amount, or a provider price whose economics Stripe supplies. */
-export type ServerPaymentEconomics =
-  | { amount: number; currency: string; stripePriceId?: never }
-  | { stripePriceId: string; amount?: never; currency?: never };
-
-export type PreparePaymentIntentOptions = IntentScope &
-  ServerPaymentEconomics & {
-    receiptEmail?: string;
-    /** Require a server confirmation after any browser authentication. */
-    serverOnlyConfirmation?: boolean;
-  };
-
 export type PreparedPayment = {
   paymentIntentId: string;
   status: PaymentIntentStatus;
   /** Minor units. */
   amount: number;
   currency: string;
-};
-
-/** Host-authorized selectors of a payment the component created. */
-export type PaymentIntentOwnerOptions = {
-  userId: string;
-  paymentIntentId: string;
-  /** When supplied, the V2 buyer account must belong to `userId` and match the payment. */
-  customerAccount?: string;
-};
-
-export type ConfirmPaymentIntentOptions = PaymentIntentOwnerOptions & {
-  /** `ctoken_…` from Stripe.js. Reuse the original token ID for continuation. */
-  confirmationTokenId: string;
-  /** Continue a manual intent after Stripe.js has authenticated its attached card. */
-  afterAuthentication?: boolean;
-  /**
-   * Host deadline, in Unix milliseconds. Checked before the ownership read and again immediately
-   * before the confirmation request. Failing the first check makes no provider
-   * request; failing the second sends no confirmation. The deadline is not
-   * enforced atomically at Stripe: a request that passed the second check, or
-   * one sent earlier, may still reach Stripe afterwards. Recover an uncertain
-   * attempt with `getState` and `cancel` on the prepared ID, and release a
-   * hold only when `cancel` reports `canceled` or `already_canceled`.
-   */
-  notAfter?: number;
-  returnUrl?: string;
 };
 
 export type PaymentErrorSummary = {
@@ -85,7 +55,7 @@ export type ServerConfirmedPayment = {
   status: PaymentIntentStatus;
   /**
    * Present only for `requires_action`, so the browser can run
-   * `stripe.handleNextAction`. Never persist or log it.
+   * Stripe.js authentication. Never persist or log it.
    */
   clientSecret?: string;
   /** Present when the confirmation attempt failed (for example a decline). */
@@ -146,6 +116,7 @@ const PAYMENT_INTENT_ID = /^pi_[A-Za-z0-9_]+$/;
 const CHECKOUT_SESSION_ID = /^cs_[A-Za-z0-9_]+$/;
 const ACCOUNT_ID = /^acct_[A-Za-z0-9]+$/;
 const CONFIRMATION_TOKEN_ID = /^ctoken_[A-Za-z0-9_]+$/;
+const PAYMENT_METHOD_ID = /^pm_[A-Za-z0-9_]+$/;
 const CURRENCY = /^[a-z]{3}$/;
 
 function qualify(status: unknown): PaymentIntentStatus {
@@ -296,45 +267,66 @@ export async function confirmPaymentIntent(
   opts: ConfirmPaymentIntentOptions,
 ): Promise<ServerConfirmedPayment> {
   const token = opts.confirmationTokenId;
+  const method = opts.paymentMethodId;
   const afterAuthentication = opts.afterAuthentication === true;
   const notAfter = opts.notAfter;
   const returnUrl = opts.returnUrl;
   if (
-    !selector(token, CONFIRMATION_TOKEN_ID) ||
+    (method === undefined
+      ? !selector(token, CONFIRMATION_TOKEN_ID)
+      : token !== undefined || !selector(method, PAYMENT_METHOD_ID)) ||
     (notAfter !== undefined && !Number.isFinite(notAfter)) ||
     (returnUrl !== undefined && (typeof returnUrl !== "string" || !returnUrl))
   )
     throwStripeError(
       "INVALID_CONFIGURATION",
-      "Confirmation needs a ConfirmationToken ID and a finite deadline.",
+      "Confirmation needs one ConfirmationToken or PaymentMethod ID and a finite deadline.",
     );
   refuseIfLate(notAfter);
   const intent = await retrieveOwnedPayment(stripe, component, ctx, opts);
   const status = qualify(intent.status);
+  const manual = intent.confirmation_method === "manual";
+  if (method !== undefined && !manual)
+    throwStripeError(
+      "INVALID_CONFIGURATION",
+      "Card PaymentMethod confirmation requires a manually confirmed intent.",
+    );
   if (
     status !== "requires_payment_method" &&
     status !== "requires_confirmation"
   )
     return confirmationResult(intent);
-  const manual = intent.confirmation_method === "manual";
   const awaitingContinuation =
     manual &&
     status === "requires_confirmation" &&
     Boolean(intent.payment_method);
   if (afterAuthentication !== awaitingContinuation)
     return confirmationResult(intent);
+  const attachedMethod =
+    typeof intent.payment_method === "string"
+      ? intent.payment_method
+      : intent.payment_method?.id;
+  if (afterAuthentication && method !== undefined && method !== attachedMethod)
+    throwStripeError(
+      "PAYMENT_CONFIRMATION_REFUSED",
+      "Server reconfirmation must use the original authenticated card.",
+    );
   refuseIfLate(notAfter);
   try {
     return confirmationResult(
       await stripe.paymentIntents.confirm(
         intent.id,
         {
-          ...(afterAuthentication ? {} : { confirmation_token: token }),
+          ...(afterAuthentication
+            ? {}
+            : method === undefined
+              ? { confirmation_token: token }
+              : { payment_method: method }),
           ...(manual ? { use_stripe_sdk: true } : {}),
           ...(returnUrl ? { return_url: returnUrl } : {}),
         },
         {
-          idempotencyKey: `bs-${afterAuthentication ? "reconfirm" : "confirm"}:${intent.id}:${token}`,
+          idempotencyKey: `bs-${afterAuthentication ? "reconfirm" : "confirm"}:${intent.id}:${method ?? token}`,
         },
       ),
     );

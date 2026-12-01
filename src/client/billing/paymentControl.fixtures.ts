@@ -95,13 +95,18 @@ export function createStripeTestLayer(key: string) {
 
   function confirmIntent(intent: Intent, params: URLSearchParams) {
     const token = params.get("confirmation_token") ?? "";
+    const method = params.get("payment_method");
+    const manual = intent.confirmation_method === "manual";
     const outcome =
       !token &&
-      intent.confirmation_method === "manual" &&
+      !method &&
+      manual &&
       intent.status === "requires_confirmation" &&
       intent.payment_method
         ? "succeeded"
-        : TOKEN_OUTCOMES[token];
+        : manual && method === "pm_server_card"
+          ? "requires_action"
+          : TOKEN_OUTCOMES[token];
     if (!outcome)
       return error(400, {
         type: "invalid_request_error",

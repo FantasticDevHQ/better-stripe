@@ -8,11 +8,19 @@ import type { Component, RunCtx } from "../helpers.js";
 import { runMutationOrThrow, stripReservedMetadata } from "../helpers.js";
 import { componentRef } from "../webhooks/helpers.js";
 import { getCheckoutSessionByStripeId } from "./checkout.js";
-import {
-  authorizeIntentScope,
-  resolveOneTimePrice,
-  type IntentScope,
-} from "./intents.js";
+import { authorizeIntentScope, resolveOneTimePrice } from "./intents.js";
+import type {
+  ConfirmPaymentIntentOptions,
+  PaymentIntentOwnerOptions,
+  PreparePaymentIntentOptions,
+} from "./paymentControlOptions.js";
+
+export type {
+  ConfirmPaymentIntentOptions,
+  PaymentIntentOwnerOptions,
+  PreparePaymentIntentOptions,
+  ServerPaymentEconomics,
+} from "./paymentControlOptions.js";
 
 const paymentStatuses = {
   requires_payment_method: true,
@@ -27,18 +35,6 @@ const paymentStatuses = {
 /** Closed PaymentIntent status union. Unknown provider statuses fail closed. */
 export type PaymentIntentStatus = keyof typeof paymentStatuses;
 
-/** Server-priced amount, or a provider price whose economics Stripe supplies. */
-export type ServerPaymentEconomics =
-  | { amount: number; currency: string; stripePriceId?: never }
-  | { stripePriceId: string; amount?: never; currency?: never };
-
-export type PreparePaymentIntentOptions = IntentScope &
-  ServerPaymentEconomics & {
-    receiptEmail?: string;
-    /** Require a server confirmation after any browser authentication. */
-    serverOnlyConfirmation?: boolean;
-  };
-
 export type PreparedPayment = {
   paymentIntentId: string;
   status: PaymentIntentStatus;
@@ -46,43 +42,6 @@ export type PreparedPayment = {
   amount: number;
   currency: string;
 };
-
-/** Host-authorized selectors of a payment the component created. */
-export type PaymentIntentOwnerOptions = {
-  userId: string;
-  paymentIntentId: string;
-  /** When supplied, the V2 buyer account must belong to `userId` and match the payment. */
-  customerAccount?: string;
-};
-
-type PaymentConfirmationDetails =
-  | {
-      /** `ctoken_…` from Stripe.js. Reuse the original ID for continuation. */
-      confirmationTokenId: string;
-      paymentMethodId?: never;
-    }
-  | {
-      /** `pm_…` from Stripe.js Card Element. Only for manual confirmation. */
-      paymentMethodId: string;
-      confirmationTokenId?: never;
-    };
-
-export type ConfirmPaymentIntentOptions = PaymentIntentOwnerOptions &
-  PaymentConfirmationDetails & {
-    /** Continue a manual intent after Stripe.js has authenticated its attached card. */
-    afterAuthentication?: boolean;
-    /**
-     * Host deadline, in Unix milliseconds. Checked before the ownership read and again immediately
-     * before the confirmation request. Failing the first check makes no provider
-     * request; failing the second sends no confirmation. The deadline is not
-     * enforced atomically at Stripe: a request that passed the second check, or
-     * one sent earlier, may still reach Stripe afterwards. Recover an uncertain
-     * attempt with `getState` and `cancel` on the prepared ID, and release a
-     * hold only when `cancel` reports `canceled` or `already_canceled`.
-     */
-    notAfter?: number;
-    returnUrl?: string;
-  };
 
 export type PaymentErrorSummary = {
   type: string;

@@ -26,6 +26,12 @@
 - Remove internal tracker references from public documentation and add a
   regression check that prevents their reintroduction.
 
+## [0.122.0](https://github.com/FantasticDevHQ/better-stripe/compare/v0.121.1...v0.122.0) (2026-12-01)
+
+### Features
+
+- **billing:** support card methods for server-only confirmation ([#517](https://github.com/FantasticDevHQ/better-stripe/issues/517)) ([bff8cda](https://github.com/FantasticDevHQ/better-stripe/commit/bff8cda79e6f7af5fc4a00b0668f40ef1e0ce428))
+
 ## [0.121.1](https://github.com/FantasticDevHQ/better-stripe/compare/v0.121.0...v0.121.1) (2026-11-28)
 
 ### Continuous Integration

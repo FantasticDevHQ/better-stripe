@@ -74,6 +74,49 @@ it("prepares a server-only PaymentIntent with Stripe manual confirmation", async
   expect(f.stripe.writes()[0].params.get("confirmation_method")).toBe("manual");
 });
 
+it("confirms a manual payment with a card PaymentMethod and only reconfirms the original card after authentication", async () => {
+  const f = await fixture();
+  const { paymentIntentId } = await f.client.paymentControl.prepare(f.ctx, {
+    ...guest,
+    idempotencyKey: "purchase_14dec:manual-card",
+    serverOnlyConfirmation: true,
+  });
+  const opts = {
+    userId: guest.userId,
+    paymentIntentId,
+    paymentMethodId: "pm_server_card",
+  };
+  expect(await f.client.paymentControl.confirm(f.ctx, opts)).toMatchObject({
+    status: "requires_action",
+    clientSecret: `${paymentIntentId}_secret_test`,
+  });
+  expect(Object.fromEntries(f.stripe.writes()[1].params)).toEqual({
+    payment_method: opts.paymentMethodId,
+    use_stripe_sdk: "true",
+  });
+  Object.assign(f.stripe.intents.get(paymentIntentId)!, {
+    status: "requires_confirmation",
+    payment_method: opts.paymentMethodId,
+  });
+  await expect(
+    f.client.paymentControl.confirm(f.ctx, {
+      ...opts,
+      paymentMethodId: "pm_replacement",
+      afterAuthentication: true,
+    }),
+  ).rejects.toThrow(/original|authenticated/i);
+  expect(f.stripe.writes()).toHaveLength(2);
+  expect(
+    await f.client.paymentControl.confirm(f.ctx, {
+      ...opts,
+      afterAuthentication: true,
+    }),
+  ).toEqual({ paymentIntentId, status: "succeeded" });
+  expect(Object.fromEntries(f.stripe.writes()[2].params)).toEqual({
+    use_stripe_sdk: "true",
+  });
+});
+
 it("reconfirms the authenticated card on the server without submitting the original token again", async () => {
   const f = await fixture();
   const { paymentIntentId } = await f.client.paymentControl.prepare(f.ctx, {

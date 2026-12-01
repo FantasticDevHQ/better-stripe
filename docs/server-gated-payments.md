@@ -161,13 +161,15 @@ a client secret.
 ### Confirm options
 
 - `userId`, `paymentIntentId` and, when you used one, `customerAccount`.
-- `confirmationTokenId` (required): the `ctoken_…` ID from Stripe.js. For a
-  continuation, reuse the original attempt's token ID.
+- Supply one of `confirmationTokenId` (the `ctoken_…` ID from Stripe.js) or
+  `paymentMethodId` (the `pm_…` ID from Stripe.js Card Element for a manually
+  confirmed intent). For a continuation, reuse the original attempt's ID.
 - `afterAuthentication: true` continues an authenticated server-only payment
   observed in `requires_confirmation`. Stripe uses the card already attached to
-  the intent. The token ID scopes retry idempotency and is omitted from the
-  Stripe request. An ordinary confirm leaves an attached card awaiting manual
-  confirmation alone.
+  the intent. The original ID scopes retry idempotency and is omitted from the
+  Stripe request. For a PaymentMethod, the component also checks that the ID
+  matches the card attached to the intent. An ordinary confirm leaves an
+  attached card awaiting manual confirmation alone.
 - `notAfter` (recommended), in Unix milliseconds. The component checks it before
   the ownership read and again immediately before the confirmation request, and
   throws `PAYMENT_CONFIRMATION_REFUSED` if either check fails. Failing the first
@@ -194,13 +196,13 @@ The result is `{ paymentIntentId, status, clientSecret?, lastPaymentError? }`:
   after `cancel` reports `canceled` or `already_canceled`; a later
   `requires_payment_method` is a reason to call `cancel`, not to release.
 - `requires_action`: the only status that returns `clientSecret`, for
-  `stripe.handleNextAction`. Never persist or log it.
+  `stripe.handleNextAction` for Payment Element or `stripe.handleCardAction` for
+  Card Element. Never persist or log it.
 - `requires_confirmation`: after successful authentication on a server-only
   intent, call `confirm` again with `afterAuthentication: true`.
 - `requires_payment_method` with `lastPaymentError`: the attempt failed, for
   example a decline. It is reported instead of thrown. The buyer can try again
-  with a new ConfirmationToken on the same `paymentIntentId`, while the hold
-  lasts.
+  with new card details on the same `paymentIntentId` while the hold lasts.
 
 ### Migrate to server-only confirmation
 
@@ -210,16 +212,23 @@ allows that attempt to finish. Serialize this call with other confirmation
 attempts for the same hold. The browser should send only the hold ID to this
 action, including after an authentication redirect returns to your app.
 
-After a successful `stripe.handleNextAction`, call the continuation action
-when Stripe.js returns `requires_confirmation`. The server re-reads the
-PaymentIntent and uses the same ownership and deadline checks as the first
-confirmation:
+For Stripe.js card collection with manual confirmation, use
+[Card Element and `stripe.createPaymentMethod`](https://docs.stripe.com/js/payment_methods/create_payment_method).
+Store the returned PaymentMethod ID with the server-owned attempt and pass it as
+`paymentMethodId` on the first confirm. Stripe rejects Payment Element details
+collected as a ConfirmationToken for manually confirmed PaymentIntents.
+
+For a payment that needs authentication, use
+[`stripe.handleCardAction`](https://docs.stripe.com/js/payment_intents/handle_card_action).
+When Stripe.js returns `requires_confirmation`, call the continuation action.
+The server re-reads the PaymentIntent and uses the same ownership and deadline
+checks as the first confirmation:
 
 ```ts
 const result = await betterStripe.paymentControl.confirm(ctx, {
   userId,
   paymentIntentId: hold.paymentIntentId,
-  confirmationTokenId: attempt.confirmationTokenId,
+  paymentMethodId: attempt.paymentMethodId,
   afterAuthentication: true,
   notAfter: hold.expiresAt + GRACE_MS,
 });
@@ -227,7 +236,7 @@ const result = await betterStripe.paymentControl.confirm(ctx, {
 
 Handle the server result before showing payment completion. The continuation
 uses a different Stripe idempotency key from the first confirmation. Reuse the
-same original token ID to retry a continuation whose result was lost.
+same original PaymentMethod ID to retry a continuation whose result was lost.
 See [Stripe's manual confirmation lifecycle](https://docs.stripe.com/api/payment_intents/confirm).
 
 Then enable `serverOnlyConfirmation: true` on new preparations. Existing

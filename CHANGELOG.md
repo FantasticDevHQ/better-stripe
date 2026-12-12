@@ -28,10 +28,9 @@
 
 ## [0.122.2](https://github.com/FantasticDevHQ/better-stripe/compare/v0.122.1...v0.122.2) (2026-12-12)
 
-
 ### Continuous Integration
 
-* **security:** OSS-85 validate metadata from protected default code ([#520](https://github.com/FantasticDevHQ/better-stripe/issues/520)) ([b1a71ec](https://github.com/FantasticDevHQ/better-stripe/commit/b1a71ec93b578e371bcbf70d3a19c5aad5d3ac80))
+- **security:** OSS-85 validate metadata from protected default code ([#520](https://github.com/FantasticDevHQ/better-stripe/issues/520)) ([b1a71ec](https://github.com/FantasticDevHQ/better-stripe/commit/b1a71ec93b578e371bcbf70d3a19c5aad5d3ac80))
 
 ## [0.122.1](https://github.com/FantasticDevHQ/better-stripe/compare/v0.122.0...v0.122.1) (2026-12-12)
 

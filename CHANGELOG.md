@@ -28,10 +28,9 @@
 
 ## [0.122.1](https://github.com/FantasticDevHQ/better-stripe/compare/v0.122.0...v0.122.1) (2026-12-12)
 
-
 ### Continuous Integration
 
-* **security:** OSS-75 harden contributor workflow ownership ([#519](https://github.com/FantasticDevHQ/better-stripe/issues/519)) ([7f3ecc1](https://github.com/FantasticDevHQ/better-stripe/commit/7f3ecc1fb9536bee5cd0571ff4991d9ae05d27b1))
+- **security:** OSS-75 harden contributor workflow ownership ([#519](https://github.com/FantasticDevHQ/better-stripe/issues/519)) ([7f3ecc1](https://github.com/FantasticDevHQ/better-stripe/commit/7f3ecc1fb9536bee5cd0571ff4991d9ae05d27b1))
 
 ## [0.122.0](https://github.com/FantasticDevHQ/better-stripe/compare/v0.121.1...v0.122.0) (2026-12-01)
 

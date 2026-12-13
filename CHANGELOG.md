@@ -26,6 +26,12 @@
 - Remove internal tracker references from public documentation and add a
   regression check that prevents their reintroduction.
 
+## [0.122.4](https://github.com/FantasticDevHQ/better-stripe/compare/v0.122.3...v0.122.4) (2026-12-13)
+
+### Continuous Integration
+
+- **security:** OSS-105 add read-only release credential verification ([#525](https://github.com/FantasticDevHQ/better-stripe/issues/525)) ([93c5a3f](https://github.com/FantasticDevHQ/better-stripe/commit/93c5a3fe83684cc9c8adbdf80885d7facc598667))
+
 ## [0.122.3](https://github.com/FantasticDevHQ/better-stripe/compare/v0.122.2...v0.122.3) (2026-12-12)
 
 ### Continuous Integration

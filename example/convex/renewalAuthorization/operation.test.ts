@@ -1,3 +1,4 @@
+import { makeFunctionReference } from "convex/server";
 import { expect, it } from "vitest";
 import {
   authorizationFixture,
@@ -233,6 +234,11 @@ it("returns a stable exact grant accepted by the SDK authorization contract", as
   expect(await h.authenticated.query(observe, operationArgs)).toEqual(first);
 });
 
+const observeAttachment = makeFunctionReference<
+  "query",
+  { componentScope: string; parentOperationId: string; operationId: null },
+  unknown
+>("renewalAuthorization/queries:observe");
 it("authorizes an attachment before it has a configuration or a schedule", async () => {
   const h = await authorizationFixture();
   const args = { ...operationArgs, operationId: null };
@@ -243,7 +249,7 @@ it("authorizes an attachment before it has a configuration or a schedule", async
       providerScope: { ...h.operation.providerScope, scheduleId: null },
     }),
   );
-  const granted = await h.authenticated.query(observe, args);
+  const granted = await h.authenticated.query(observeAttachment, args);
   expect(granted).toMatchObject({
     operationId: null,
     providerScope: { scheduleId: null },

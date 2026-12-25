@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ConvexProviderWithAuth,
   ConvexReactClient,
@@ -18,22 +18,25 @@ const renewalClient = () =>
   (client ??= new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string));
 
 /** The signed-in link carries the token in the fragment, which is never sent. */
-function readToken() {
-  const token = new URLSearchParams(location.hash.slice(1)).get("token");
-  if (token) {
+const linkToken = () =>
+  new URLSearchParams(location.hash.slice(1)).get("token");
+
+export function RenewalChangeDemo() {
+  const [token] = useState(
+    () => linkToken() ?? sessionStorage.getItem(STORAGE_KEY),
+  );
+  // Keep the token for this tab, and out of the address bar and history.
+  useEffect(() => {
+    if (!token || !linkToken()) return;
     sessionStorage.setItem(STORAGE_KEY, token);
     history.replaceState(
       history.state,
       "",
       location.pathname + location.search,
     );
-  }
-  return sessionStorage.getItem(STORAGE_KEY);
-}
-
-export function RenewalChangeDemo() {
-  const [token] = useState(readToken);
-  const useAuth = useCallback(
+  }, [token]);
+  // Convex signs in again whenever `fetchAccessToken` changes, so it must not.
+  const auth = useMemo(
     () => ({
       isLoading: false,
       isAuthenticated: token !== null,
@@ -41,6 +44,7 @@ export function RenewalChangeDemo() {
     }),
     [token],
   );
+  const useAuth = useCallback(() => auth, [auth]);
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <div>

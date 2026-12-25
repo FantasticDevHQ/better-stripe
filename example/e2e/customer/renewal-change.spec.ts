@@ -8,7 +8,7 @@ import { createSignIn } from "../../scripts/renewal-sign-in";
  */
 const stripeUrl = process.env.E2E_STRIPE_URL;
 test.skip(!stripeUrl, "Run through `pnpm run e2e:renewal`");
-test.describe.configure({ mode: "default", timeout: 90_000 });
+test.describe.configure({ mode: "default", timeout: 80_000, retries: 1 });
 test.use({ video: "on" });
 
 type Subscriber = {

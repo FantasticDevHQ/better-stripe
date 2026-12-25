@@ -10,9 +10,14 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   ci:
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -32,11 +37,12 @@ jobs:
         with:
           name: coverage-summary
           path: coverage/coverage-summary.json
-          retention-days: 7
+          retention-days: 3
 
   shadscan:
     name: Shadscan UI quality gate (100)
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -58,7 +64,8 @@ jobs:
   #      drift case, including validator-shape changes the structural check
   #      can't see. See docs/development.md#regenerating-codegen to enable.
   codegen:
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     env:
       CONVEX_DEPLOYMENT: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && secrets.CONVEX_DEPLOYMENT || '' }}
     steps:
@@ -89,8 +96,8 @@ jobs:
           echo "::notice::Authoritative codegen regen-and-diff is inactive (CONVEX_DEPLOYMENT secret not set). Structural drift check still ran."
 
   focused:
-    runs-on: ubicloud-standard-2-ubuntu-2404
-    timeout-minutes: 15
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
     env:
       NODE_OPTIONS: --max-old-space-size=512
     steps:
@@ -110,7 +117,8 @@ jobs:
     name: Repository quality gates
     if: always()
     needs: [ci, shadscan, codegen, focused]
-    runs-on: ubicloud-standard-2-ubuntu-2404
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
     steps:
       - name: Require every repository gate to succeed
         env:

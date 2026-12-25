@@ -115,6 +115,22 @@ it("refuses changed terms before any write and allows a new review", async () =>
   expect(await h.change()).toMatchObject({ refusal: null, approval: null });
 });
 
+it("schedules when the random approval ID would look like a card number", async () => {
+  const h = await example();
+  await h.review();
+  // "9681-065735620" is a run of 13 digits to the SDK, which ignores hyphens.
+  const random = vi
+    .spyOn(crypto, "randomUUID")
+    .mockReturnValueOnce("a92866d8-6ffd-42d3-9681-065735620e06");
+  await h.approve();
+  random.mockRestore();
+  await h.schedule();
+  expect(await h.change()).toMatchObject({
+    refusal: null,
+    configuration: { outcome: { status: "configure_acknowledged" } },
+  });
+});
+
 it("refuses identifiers the SDK will not store, before any write", async () => {
   // Thirteen digits in a row look like a card number to the SDK.
   const h = await example("casey1234567890123");

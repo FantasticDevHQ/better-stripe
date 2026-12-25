@@ -81,6 +81,13 @@ export const offer = internalMutation({
   },
 });
 
+/**
+ * A random ID without digits. The SDK refuses text with 13 or more digits in a
+ * row, even across hyphens, and about 1 in 50 UUIDs has that.
+ */
+const consentId = () =>
+  crypto.randomUUID().replace(/\d/g, (digit) => "ghijklmnop"[Number(digit)]);
+
 const cleared = {
   consent: null,
   schedulingStartedAt: null,
@@ -120,7 +127,7 @@ export const approve = mutation({
       throw new Error("Review the current terms before approving");
     await ctx.db.patch("renewalChanges", row._id, {
       consent: {
-        id: crypto.randomUUID(),
+        id: consentId(),
         revision: 1,
         expiresAtMs: now + APPROVAL_MS,
         observeUntilMs:

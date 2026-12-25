@@ -2684,6 +2684,21 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           null,
           Name
         >;
+        recordPaymentLineItems: FunctionReference<
+          "mutation",
+          "internal",
+          {
+            lineItems: Array<{
+              amountTotal: number;
+              quantity: number;
+              stripeLineItemId: string;
+              stripePriceId?: string;
+            }>;
+            stripePaymentIntentId: string;
+          },
+          null,
+          Name
+        >;
         recordTransferReversal: FunctionReference<
           "mutation",
           "internal",
@@ -3013,6 +3028,12 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             destinationAccountId?: string;
             feeCollectedAmount?: number;
             feeRefundedAmount?: number;
+            lineItems?: Array<{
+              amountTotal: number;
+              quantity: number;
+              stripeLineItemId: string;
+              stripePriceId?: string;
+            }>;
             metadata?: any;
             orgId?: string;
             refundStatus?: "partially_refunded" | "fully_refunded";

@@ -248,7 +248,7 @@ Limits to be aware of:
 
 **Billing (snapshot events -- payload contains full state):**
 
-- `checkout.session.completed`
+- `checkout.session.completed` -- payment checkouts also store their line items on the linked payment (read from Stripe, so the key needs Checkout Session read access)
 - `customer.subscription.created`, `.updated`, `.deleted`, `.trial_will_end`
 - `invoice.created`, `.finalized`, `.paid`, `.payment_failed`
 - `payment_intent.succeeded`, `.payment_failed`, `.canceled`

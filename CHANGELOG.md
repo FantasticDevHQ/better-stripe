@@ -26,6 +26,13 @@
 - Remove internal tracker references from public documentation and add a
   regression check that prevents their reintroduction.
 
+## [0.122.5](https://github.com/FantasticDevHQ/better-stripe/compare/v0.122.4...v0.122.5) (2026-12-25)
+
+
+### Continuous Integration
+
+* **runners:** switch public OSS workflows to ubuntu-24.04 and add CI guardrails ([#527](https://github.com/FantasticDevHQ/better-stripe/issues/527)) ([8a39cb6](https://github.com/FantasticDevHQ/better-stripe/commit/8a39cb6d47d5c90a155ecfd893ec8e7f87f198a4))
+
 ## [0.122.4](https://github.com/FantasticDevHQ/better-stripe/compare/v0.122.3...v0.122.4) (2026-12-13)
 
 ### Continuous Integration

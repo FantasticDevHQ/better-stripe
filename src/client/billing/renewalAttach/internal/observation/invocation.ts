@@ -270,7 +270,6 @@ async function openObservationInvocation(
   }
   let capturedHistory: CapturedHistory | null = null;
   let granted: Awaited<ReturnType<typeof authorize>> | null = null;
-  let loadedAttachment: unknown;
   let used = false;
   async function grant() {
     if (granted) return granted;
@@ -288,10 +287,7 @@ async function openObservationInvocation(
         operationId: args.parentOperationId,
       }),
     );
-    if (acknowledged !== null) {
-      loadedAttachment = load;
-      return null;
-    }
+    if (acknowledged !== null) return null;
     used = true;
     const unattached = refusing("unsupported_execution_profile", () =>
       readUnattachedOperation(load, args.parentOperationId),
@@ -314,7 +310,7 @@ async function openObservationInvocation(
     lifetime.check();
     guard();
     const authorization = await grant();
-    const parent = await stage(args.parentOperationId, loadedAttachment);
+    const parent = await stage(args.parentOperationId);
     const loadedConfigure =
       nodeEntry && args.operationId !== null
         ? await loadOperation(args.operationId)

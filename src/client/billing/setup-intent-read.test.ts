@@ -311,6 +311,30 @@ it.each<QualifiedStatus>([
   expect("clientSecret" in observation).toBe(status.startsWith("requires_"));
 });
 
+it.each(["pm_saved", { id: "pm_saved", object: "payment_method" }])(
+  "observes the exact saved payment method from %j",
+  async (payment_method) => {
+    const f = fixture();
+    Object.assign(f.setup, { status: "succeeded", payment_method });
+    expect(await f.client.getSetupIntentFromStripe(f.ctx, f.opts)).toEqual({
+      setupIntentId: "seti_original",
+      customerAccount: "acct_original",
+      usage: "off_session",
+      status: "succeeded",
+      paymentMethodId: "pm_saved",
+      observedAt: expect.any(Number),
+    });
+  },
+);
+
+it("omits the payment method when Stripe reports none", async () => {
+  const f = fixture();
+  Object.assign(f.setup, { payment_method: null });
+  expect(
+    await f.client.getSetupIntentFromStripe(f.ctx, f.opts),
+  ).not.toHaveProperty("paymentMethodId");
+});
+
 it.each([null, undefined, 42, {}, [], "unknown", "toString", "__proto__"])(
   "rejects malformed or unrecognized provider status %j",
   async (status) => {

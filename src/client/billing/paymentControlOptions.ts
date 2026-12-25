@@ -37,6 +37,12 @@ export type ConfirmPaymentIntentOptions = PaymentIntentOwnerOptions &
     /** Continue a manual intent after Stripe.js has authenticated its attached card. */
     afterAuthentication?: boolean;
     /**
+     * Charge a saved card while the customer is absent (`off_session: true` at
+     * Stripe). Obtain the customer's consent to off-session use first. Cannot be
+     * combined with `afterAuthentication`, which needs the customer present.
+     */
+    offSession?: boolean;
+    /**
      * Host deadline, in Unix milliseconds. Checked before the ownership read and again immediately
      * before the confirmation request. Failing the first check makes no provider
      * request; failing the second sends no confirmation. The deadline is not

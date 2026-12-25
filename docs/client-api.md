@@ -849,7 +849,8 @@ to confirm it on the server from a Stripe.js ConfirmationToken, with a deadline
 checked before the request is sent. Use
 `paymentControl.cancel`, `paymentControl.getState` and
 `paymentControl.expireCheckoutSession` to cancel a payment, read its live state,
-or expire an open Checkout Session, idempotently. See
+or expire an open Checkout Session, idempotently. Pass `offSession: true` to
+`paymentControl.confirm` to charge a saved card while the customer is absent. See
 [Server-gated payments](server-gated-payments.md).
 
 Grant paid access only after the existing verified webhook/settlement flow.

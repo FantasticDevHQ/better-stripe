@@ -37,6 +37,11 @@ export type SetupIntentObservation = {
   customerAccount: string;
   usage: "on_session" | "off_session";
   status: SetupIntentObservationStatus;
+  /**
+   * PaymentMethod Stripe currently reports on the SetupIntent (`pm_…`). Absent
+   * when none is attached. It is a saved card only once `status` is `succeeded`.
+   */
+  paymentMethodId?: string;
   /** Present only for an incomplete confirmation. Never persist or log it. */
   clientSecret?: string;
   /** Time of this provider observation, in Unix milliseconds. */
@@ -100,11 +105,16 @@ export async function getSetupIntentFromStripe(
   const clientSecret = isIncomplete ? setup.client_secret : undefined;
   if (isIncomplete && (typeof clientSecret !== "string" || !clientSecret))
     throw new Error("Incomplete SetupIntent secret is unavailable.");
+  const paymentMethodId =
+    typeof setup.payment_method === "string"
+      ? setup.payment_method
+      : setup.payment_method?.id;
   return {
     setupIntentId: opts.setupIntentId,
     customerAccount: opts.customerAccount,
     usage: opts.usage,
     status: setup.status,
+    ...(paymentMethodId ? { paymentMethodId } : {}),
     ...(typeof clientSecret === "string" ? { clientSecret } : {}),
     observedAt: Date.now(),
   };

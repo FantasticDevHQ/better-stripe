@@ -1,5 +1,9 @@
 # Compare renewal schedule material
 
+To read the current state of a replacement from Stripe, use
+[`observeRenewalPriceReplacement`](./client-api.md#observe-a-renewal-price-replacement).
+This page covers the pure comparison helper and internal details.
+
 `inspectRenewalScheduleMaterialV2` compares supplied, complete subscription and
 schedule reads against a raw V2 renewal configuration. It performs no provider
 calls, writes, scheduling, authorization or trusted-store verification. Its result
@@ -129,8 +133,9 @@ responsible for retaining its immutable request and response data when reads fai
 invocation. Its fixed Source must bind the original Owner and origin, original
 attachment entry and actual acknowledged attachment receipt identity to a distinct
 observation entry. Reconstructing equal receipt data cannot establish that
-association. The normal registry is empty and its loader unbound. There is no
-public execution export or caller-supplied Owner, client or Source context.
+association. The normal registry is empty and its loader unbound. This older actor
+has no public execution export or caller-supplied Owner, client or Source context.
+The public observation method uses a separate, source-bound profile.
 
 After bounded record capture, the original configuration projection runs first.
 A supported Failure returns the same object before the actor's explicit receipt
@@ -195,11 +200,14 @@ owned phase history and defaults, a valid terminal timestamp and a proven target
 end. Supplied configure receipts are reconstructed and checked against the
 complete original configuration and the maintained full historical baseline.
 That baseline alone can agree on an arbitrary future end, so this profile also
-requires the existing narrow UTC weekly requested-duration predicate. Unproven
-calendar-duration profiles remain `unknown`; no month arithmetic is invented.
-The same weekly predicate remains required when the configure receipt is null.
-It has no public SDK export or provider transport. Existing observation methods
-retain their documented behavior.
+requires an independent requested-duration predicate: the existing narrow UTC
+weekly rule, or, for a classic, unchanged cadence with an `automatic` anchor, one
+exact UTC interval from the boundary. Month and year intervals need a boundary on
+the billing anchor's day and time, on day 28 or earlier. Month-end anchors and other
+unproven calendar durations remain `unknown`. Without a configure receipt, only the
+weekly rule applies. Completed schedules also accept only the weekly rule.
+The analyzer has no public SDK export or provider transport of its own; the public
+observation method supplies its reads.
 
 The input keeps complete raw resources and distinguishes absent fields from
 own `null` values. Current material reuses the maintained full attached, pending

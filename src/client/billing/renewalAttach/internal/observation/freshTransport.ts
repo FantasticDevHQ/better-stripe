@@ -20,8 +20,9 @@ import {
   readMaintainedRootComponent,
   captureInitialJournalSelection,
 } from "../producer/classOwnedActionRoot.js";
+import { isNodeObservationProfile } from "../operations/nodeObservationProfile.js";
 import { readObservationInvocation } from "./invocation.js";
-import { captureReaderQueryDATA } from "./readerAuthorization.js";
+import { captureReaderQueryDATA, refusing } from "./readerAuthorization.js";
 import { closed, freeze } from "../c10/ownData.js";
 import {
   baseReadRows,
@@ -146,10 +147,11 @@ export function captureFreshGetTransport(
     }
     readObservationInvocation(token);
     freshNeed(
-      COMPILED_FRESH_OBSERVATION_ENTRIES.includes(profile) &&
-        COMPILED_FRESH_OBSERVATION_ENTRIES.filter(
-          (e) => e.historyEntry === state.historyEntry,
-        ).length === 1,
+      isNodeObservationProfile(profile) ||
+        (COMPILED_FRESH_OBSERVATION_ENTRIES.includes(profile) &&
+          COMPILED_FRESH_OBSERVATION_ENTRIES.filter(
+            (e) => e.historyEntry === state.historyEntry,
+          ).length === 1),
     );
     freshNeed(
       profile.historyEntry === state.historyEntry &&
@@ -158,7 +160,11 @@ export function captureFreshGetTransport(
     );
   }
   profileGuard();
-  freshNeed(Reflect.apply(covers, profile, [captured.history.record]) === true);
+  refusing("unsupported_execution_profile", () =>
+    freshNeed(
+      Reflect.apply(covers, profile, [captured.history.record]) === true,
+    ),
+  );
   profileGuard();
   const selection = captureInitialJournalSelection(
     state.binding,

@@ -101,7 +101,7 @@ for (const mode of ["absent", "monthly-retained", "weekly-retained"] as const)
           mode === "absent",
         );
         expect(result.evidence?.currentMaterial.predicate).toBe(
-          mode === "weekly-retained" ? "pending_material_match" : "unknown",
+          mode === "absent" ? "unknown" : "pending_material_match",
         );
         expect(result.evidence?.acknowledgementEstablished).toBe(false);
       });

@@ -18,6 +18,7 @@ import { renewalSnapshot } from "../renewalReplacementSnapshot.js";
 import { inspectInvoiceEvidenceV1 } from "./evidence-invoice.js";
 import { createContext } from "./scheduled-context.js";
 import { runStages } from "./stage-runner.js";
+import { calendarPending } from "./calendarPending.js";
 import { weeklyPending } from "./weeklyPending.js";
 import { object, array, get, equal, Stop } from "./common.js";
 
@@ -85,18 +86,19 @@ export async function inspectConfiguredEvidenceV1(input: {
     const targetPhase = object(phases[1]);
     // Baseline comparison can retain the same arbitrary end in both views.
     // Independently require the maintained requested native-duration predicate.
-    // Unproven calendar profiles remain unknown; do not invent month arithmetic.
+    // Month-end anchors and other unproven calendar profiles remain unknown.
+    const period = {
+      desired: object(input.owned.request),
+      originalSub,
+      sub: object(historical.subscription),
+      expected: context.expected,
+      target: object(historical.targetPrice),
+      targetPhase,
+      schedule: receipt.providerSnapshot,
+      phases,
+    };
     if (
-      !weeklyPending({
-        desired: object(input.owned.request),
-        originalSub,
-        sub: object(historical.subscription),
-        expected: context.expected,
-        target: object(historical.targetPrice),
-        targetPhase,
-        schedule: receipt.providerSnapshot,
-        phases,
-      }) ||
+      !(weeklyPending(period) || calendarPending(period)) ||
       targetPhase.end_date !== proof.proofTargetEnd
     )
       return { predicate: "unknown", reason: "terminal_completion_unproven" };

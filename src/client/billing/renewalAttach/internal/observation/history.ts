@@ -5,6 +5,7 @@ import { canonicalInitialBasis } from "../../../../../shared/renewalOperationJou
 import {
   reconstructConfigurationV2,
   constructRenewalConfigurationReceiptV2,
+  type RenewalScheduleAttachmentReceiptV2,
 } from "../../../renewalV2/index.js";
 import { captureObservationRecord, verifyObservationRecord } from "./record.js";
 import { admitConfigureACK } from "../configure/output.js";
@@ -21,6 +22,24 @@ import {
   verifyHistoryRetention,
 } from "./historyEvents.js";
 
+/** Exact dispatch, response and receipt chain of one acknowledged attachment. */
+export async function verifyAttachmentHistory(
+  parent: ReturnType<typeof captureHistoryStage>,
+  receipt: RenewalScheduleAttachmentReceiptV2,
+) {
+  await verifyHistoryEvents(parent, [
+    { event: "dispatch", stage: "attach", request: receipt.request },
+    {
+      event: "response",
+      stage: "attach",
+      request: receipt.request,
+      body: receipt.providerSnapshot,
+      status: parent.events[1].data.status,
+    },
+    { event: "receipt", stage: "attach", request: receipt.request, receipt },
+  ]);
+  return verifyHistoryRetention(parent, receipt);
+}
 /** Pure retained DATA. No Source, actual returned ACK, authorization or execution grant. */
 export async function captureRetainedObservationHistory(raw: unknown) {
   need(arguments.length === 1);
@@ -96,18 +115,7 @@ export async function captureRetainedObservationHistory(raw: unknown) {
     basisJSON,
     child.events.length === 0,
   );
-  await verifyHistoryEvents(parent, [
-    { event: "dispatch", stage: "attach", request: receipt.request },
-    {
-      event: "response",
-      stage: "attach",
-      request: receipt.request,
-      body: receipt.providerSnapshot,
-      status: parent.events[1].data.status,
-    },
-    { event: "receipt", stage: "attach", request: receipt.request, receipt },
-  ]);
-  const attachmentRetention = verifyHistoryRetention(parent, receipt);
+  const attachmentRetention = await verifyAttachmentHistory(parent, receipt);
   const expected: unknown[] = [];
   if (child.events.length >= 1)
     expected.push({ event: "dispatch", stage: "configure", request });

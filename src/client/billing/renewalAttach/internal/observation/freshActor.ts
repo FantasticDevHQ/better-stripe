@@ -18,8 +18,15 @@ import {
   invoiceProfileGuard,
 } from "./invoiceAuthorization.js";
 import type { InvoiceObservationProfile } from "../operations/sourceOperations.js";
+import type { NodeObservationProfiles } from "../operations/nodeObservationProfile.js";
+import {
+  readUnattachedSubscription,
+  type UnattachedReading,
+} from "./unattachedRead.js";
+import type { UnattachedOperation } from "./attachmentHistory.js";
 import {
   captureObservationInvocation,
+  captureNodeObservationInvocation,
   readObservationInvocation,
   closeObservationInvocation,
   type ObservationInvocationState,
@@ -59,6 +66,9 @@ export async function captureFreshInvoiceRenewalObservation(
   const profile = captureInvoiceObservationProfile(root);
   return captureFreshObservation(root, raw, profile);
 }
+export type WitnessRetentionOutcome = Awaited<
+  ReturnType<ReturnType<typeof createWitnessOperation>["retain"]>
+>;
 type WitnessSpec = Readonly<{
   profile: WitnessProfile;
   mode: WitnessMode;
@@ -108,13 +118,104 @@ function captureWitnessObservation(
     { profile, mode, identity },
   );
 }
+export type NodeObservationInput = Readonly<{
+  actualActionCtx: unknown;
+  parentOperationId: string;
+  operationId: string | null;
+}>;
+/** Public Node observation. Retention happens only for an invoice-correlated target. */
+export async function observeNodeRenewal(
+  root: object,
+  input: NodeObservationInput,
+  profiles: NodeObservationProfiles,
+  retainWitnessId: string | null,
+) {
+  if (input.operationId === null) {
+    const token = await captureNodeObservationInvocation(
+      root,
+      input,
+      profiles.history,
+    );
+    try {
+      const state = readObservationInvocation(token);
+      const operation = await state.captureUnattached();
+      if (operation)
+        return {
+          status: "unattached_observation_data" as const,
+          operation,
+          reading: await readUnattachedSubscription(state, operation),
+        } satisfies {
+          status: string;
+          operation: UnattachedOperation;
+          reading: UnattachedReading;
+        };
+    } finally {
+      closeObservationInvocation(token);
+    }
+  }
+  const actor = await captureFreshObservation(
+    root,
+    input,
+    profiles.invoice,
+    retainWitnessId !== null && profiles.retain && input.operationId !== null
+      ? {
+          profile: profiles.retain,
+          mode: "retain",
+          identity: witnessIdentity({
+            componentScope: profiles.history.componentScope,
+            witnessId: retainWitnessId,
+            parentOperationId: input.parentOperationId,
+            operationId: input.operationId,
+          }),
+        }
+      : null,
+    profiles,
+  );
+  return actor.invoke();
+}
+/** Stored material only: two host grants, digest and source recheck, no provider read. */
+export async function readNodeRenewalWitness(
+  root: object,
+  input: NodeObservationInput & Readonly<{ operationId: string }>,
+  profiles: NodeObservationProfiles,
+  witnessId: string,
+) {
+  need(profiles.read);
+  const token = await captureNodeObservationInvocation(
+    root,
+    input,
+    profiles.history,
+  );
+  try {
+    const state = readObservationInvocation(token);
+    const { history } = await state.captureHistory();
+    captureFreshGetTransport(token, profiles.fresh);
+    const witness = createWitnessOperation(
+      token,
+      profiles.read,
+      "read",
+      witnessIdentity({
+        componentScope: profiles.history.componentScope,
+        witnessId,
+        parentOperationId: input.parentOperationId,
+        operationId: input.operationId,
+      }),
+    );
+    await witness.load();
+    await witness.finalize();
+    return { record: history.record, descriptor: witness.descriptor() };
+  } finally {
+    closeObservationInvocation(token);
+  }
+}
 async function captureFreshObservation(
   root: object,
   raw: unknown,
   invoiceProfile: InvoiceObservationProfile | null,
   witnessSpec: WitnessSpec | null = null,
+  nodeProfiles: NodeObservationProfiles | null = null,
 ) {
-  const profile = captureFreshObservationProfile(root);
+  const profile = nodeProfiles?.fresh ?? captureFreshObservationProfile(root);
   const witnessQueryAddress =
     witnessSpec && witnessAddress(witnessSpec.profile.authorizationQuery);
   const invoiceAddress =
@@ -141,7 +242,9 @@ async function captureFreshObservation(
     }
   };
   invoiceGuard();
-  const token = await captureObservationInvocation(root, raw);
+  const token = nodeProfiles
+    ? await captureNodeObservationInvocation(root, raw, nodeProfiles.history)
+    : await captureObservationInvocation(root, raw);
   let state: ObservationInvocationState;
   try {
     invoiceGuard();
@@ -215,10 +318,17 @@ async function captureFreshObservation(
         ) {
           await transport.finalizeInvoices();
           transport.guard();
-          let witnessRetention: Awaited<
-            ReturnType<ReturnType<typeof createWitnessOperation>["retain"]>
-          > | null = null;
-          if (witnessSpec?.mode === "retain") {
+          let witnessRetention: WitnessRetentionOutcome | null = null;
+          const retains =
+            witnessSpec?.mode === "retain" &&
+            // Hosts ask for retention before they know the state; others must match.
+            (!nodeProfiles ||
+              (evidence?.currentMaterial.predicate ===
+                "current_target_material_match" &&
+                evidence.invoiceEvidence.predicate ===
+                  "invoice_lines_correlated" &&
+                captured.history.snapshot.configure !== null));
+          if (retains) {
             need(
               status === "fresh_observation_data" &&
                 reads &&
@@ -234,7 +344,8 @@ async function captureFreshObservation(
             await transport.finalizeInvoices();
           } else if (witnessSpec?.mode === "read" && evidence === null)
             evidence = await analyze(reads);
-          if (witness) await witness.finalize();
+          if (witness && (retains || witnessSpec?.mode === "read"))
+            await witness.finalize();
           const output = captureReaderQueryDATA({
             status,
             ...(witnessSpec?.mode === "retain"

@@ -4,6 +4,7 @@ import {
   queryGeneric,
   makeFunctionReference,
   getFunctionAddress,
+  type RegisteredQuery,
   type GenericActionCtx,
   type GenericDataModel,
 } from "convex/server";
@@ -44,6 +45,11 @@ export async function attachmentFixture(
     afterConfigureResponse?: () => void;
 
     source?: (source: RetainedInput) => void;
+    schedule?: (schedule: Record<string, any>) => void;
+    /** Return a body or Response to replace the default provider reply. */
+    respond?: (request: { method: string; url: URL }) => unknown;
+    host?: Record<string, RegisteredQuery<"public", any, any>>;
+    identity?: { subject: string; issuer: string; tokenIdentifier: string };
     key?: string;
     authorize?: boolean;
     delayResponseJournalMs?: number;
@@ -91,6 +97,7 @@ export async function attachmentFixture(
       (post.default_settings as Record<string, unknown>).default_source =
         overrides.defaultSource;
   }
+  overrides.schedule?.(post);
   let attached = false;
   const calls: {
     method: string;
@@ -110,6 +117,14 @@ export async function attachmentFixture(
         key: headers.get("idempotency-key"),
         body: init?.body,
       });
+      const replaced = overrides.respond?.({ method, url });
+      if (replaced !== undefined)
+        return replaced instanceof Response
+          ? replaced
+          : new Response(JSON.stringify(replaced), {
+              status: 200,
+              headers: { "content-type": "application/json" },
+            });
       if (method === "POST" && overrides.post === "timeout")
         return new Promise<Response>(() => {});
       if (method === "POST" && overrides.post === "lost")
@@ -174,6 +189,7 @@ export async function attachmentFixture(
     "attachmentHost:authorize",
   );
   const host = {
+    ...overrides.host,
     authorize: queryGeneric({
       args: {
         capability: v.string(),
@@ -260,7 +276,8 @@ export async function attachmentFixture(
     "./convex/attachmentHost.ts": async () => host,
   });
   t.registerComponent("betterStripe", schema, modules);
-  await t.action(
+  const caller = overrides.identity ? t.withIdentity(overrides.identity) : t;
+  await caller.action(
     makeFunctionReference<"action", {}, null>("attachmentHost:run"),
     {},
   );

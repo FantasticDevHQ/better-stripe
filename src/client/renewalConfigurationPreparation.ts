@@ -1,6 +1,52 @@
 import { canonicalJournalRecord } from "../shared/renewalOperationJournal.js";
 import { renewalSnapshot } from "./billing/renewalReplacementSnapshot.js";
-import { projectRenewalConfigurationV2 } from "./billing/renewalV2/index.js";
+import {
+  projectRenewalConfigurationV2,
+  type ConstructRenewalScheduleAttachmentReceiptV2Options,
+  type ProjectRenewalConfigurationV2Options,
+} from "./billing/renewalV2/index.js";
+import type { RenewalPriceReplacementExpected } from "./billing/renewalReplacementSchema.js";
+/** Fields the canonical attachment journal record always retains. */
+export type AttachedParentRecord = {
+  attachRequest: ConstructRenewalScheduleAttachmentReceiptV2Options["attachRequest"] & {
+    preparation: { expected: RenewalPriceReplacementExpected };
+  };
+  dispatch: ConstructRenewalScheduleAttachmentReceiptV2Options["actualDispatch"];
+  originalBundle: {
+    wireSubscription: Record<string, unknown>;
+    wireTargetPrice: unknown;
+    wireBillingCustomer: Record<string, unknown>;
+  };
+  apiVersion: string;
+  account: unknown;
+};
+/** The one mapping from a retained attachment to its raw configuration input. */
+export function attachedConfiguration(
+  parent: AttachedParentRecord,
+  receipt: { providerSnapshot: Record<string, unknown>; scheduleId: string },
+  identity: { configureKey: string; firstDispatchedAt: number },
+): ProjectRenewalConfigurationV2Options {
+  return {
+    executionProfile: "node-endive-configure-v1",
+    preparation: parent.attachRequest.preparation,
+    attachReceipt: {
+      attachRequest: parent.attachRequest,
+      actualDispatch: parent.dispatch,
+      providerSnapshot: receipt.providerSnapshot,
+    },
+    freshSubscription: {
+      ...parent.originalBundle.wireSubscription,
+      schedule: receipt.scheduleId,
+    },
+    targetPrice: parent.originalBundle.wireTargetPrice,
+    billingCustomer: parent.originalBundle.wireBillingCustomer,
+    schedule: receipt.providerSnapshot,
+    apiVersion: parent.apiVersion,
+    observedAt: identity.firstDispatchedAt,
+    firstDispatchedAt: identity.firstDispatchedAt,
+    configureKey: identity.configureKey,
+  };
+}
 /** Pure candidate construction. Journal DATA never recreates live invocation authority. */
 export async function prepareRenewalConfigurationOperation(options: {
   attachment: {
@@ -22,26 +68,7 @@ export async function prepareRenewalConfigurationOperation(options: {
   if (parent.stage !== "attach" || parent.profile !== "node-endive-attach-v1")
     throw Error("UNSUPPORTED_RENEWAL_CONFIGURATION_PARENT");
   const receipt = JSON.parse(args.attachment.receiptJSON);
-  const configuration = {
-    executionProfile: "node-endive-configure-v1" as const,
-    preparation: parent.attachRequest.preparation,
-    attachReceipt: {
-      attachRequest: parent.attachRequest,
-      actualDispatch: parent.dispatch,
-      providerSnapshot: receipt.providerSnapshot,
-    },
-    freshSubscription: {
-      ...parent.originalBundle.wireSubscription,
-      schedule: receipt.scheduleId,
-    },
-    targetPrice: parent.originalBundle.wireTargetPrice,
-    billingCustomer: parent.originalBundle.wireBillingCustomer,
-    schedule: receipt.providerSnapshot,
-    apiVersion: parent.apiVersion,
-    observedAt: args.firstDispatchedAt,
-    firstDispatchedAt: args.firstDispatchedAt,
-    configureKey: args.configureKey,
-  };
+  const configuration = attachedConfiguration(parent, receipt, args);
   const request = await projectRenewalConfigurationV2(configuration);
   if (request.status !== "projected_configure_request")
     throw Error(`RENEWAL_CONFIGURATION_${request.reason}`);

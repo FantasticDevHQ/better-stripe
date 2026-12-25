@@ -9,7 +9,8 @@ Attachment creates a schedule from the current subscription. It does **not**
 configure a replacement price, prove a future effective change, or change host
 membership and entitlements. Use [public configuration](./renewal-configuration.md) to configure the exact
 acknowledged attachment in the same action and original window. Provider-confirmed
-observation is a separate capability.
+observation is a separate capability; see
+[observe a renewal price replacement](./client-api.md#observe-a-renewal-price-replacement).
 
 ## Supported profile
 

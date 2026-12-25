@@ -16,10 +16,39 @@ export function readerText(value: unknown, max = 255): string {
   );
   return value;
 }
+export type ObservationRefusalReason =
+  | "not_authorized"
+  | "authorization_changed"
+  | "authorization_scope_mismatch"
+  | "operation_not_found"
+  | "unsupported_execution_profile";
+/** Keeps the original message; the reason is fixed DATA, never host or provider text. */
+export class ObservationRefusal extends Error {
+  constructor(
+    readonly reason: ObservationRefusalReason,
+    cause: unknown,
+  ) {
+    super(cause instanceof Error ? cause.message : "OBSERVATION_REFUSED");
+  }
+}
+/** Synchronous checks only. RPC and lifetime failures are not refusals. */
+export function refusing<T>(reason: ObservationRefusalReason, check: () => T) {
+  try {
+    return check();
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      error.message === "OBSERVATION_HISTORY_READER_EXPIRED"
+    )
+      throw error;
+    throw new ObservationRefusal(reason, error);
+  }
+}
+/** A null operation is an attachment that has no configuration operation yet. */
 export type AuthorizationArgs = {
   componentScope: string;
   parentOperationId: string;
-  operationId: string;
+  operationId: string | null;
 };
 export type ObservationHistorySourceEntry = Readonly<{
   component: Component;
@@ -97,7 +126,10 @@ export function captureReaderAuthorization(
       livemode: p.livemode,
       customerAccountId: readerText(p.customerAccountId),
       subscriptionId: readerText(p.subscriptionId),
-      scheduleId: readerText(p.scheduleId),
+      scheduleId:
+        args.operationId === null && p.scheduleId === null
+          ? null
+          : readerText(p.scheduleId),
     },
     authorizationId: readerText(x.authorizationId),
     authorizationRevision: x.authorizationRevision,

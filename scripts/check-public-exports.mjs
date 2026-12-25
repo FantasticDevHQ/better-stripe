@@ -19,6 +19,8 @@ assert.equal(
   typeof node.BetterStripe.prototype.attachRenewalSchedule,
   "function",
 );
+for (const method of ["observeRenewalPriceReplacement", "readRenewalWitness"])
+  assert.equal(typeof node.BetterStripe.prototype[method], "function");
 assert.equal(typeof sdk.prepareRenewalAttachmentOperation, "function");
 assert.equal(typeof sdk.qualifyCapturedCheckoutPayment, "function");
 assert.equal(typeof react.Checkout, "function");

@@ -5,6 +5,7 @@ import {
   type GenericDataModel,
 } from "convex/server";
 import { COMPILED_OBSERVATION_HISTORY_ENTRIES } from "../operations/sourceOperations.js";
+import { isNodeObservationProfile } from "../operations/nodeObservationProfile.js";
 import {
   readMaintainedRootComponent,
   captureMaintainedJournalBinding,
@@ -17,9 +18,16 @@ import {
 } from "../producer/configureJournalData.js";
 import { captureRetainedObservationHistory } from "./history.js";
 import {
+  captureRetainedAttachmentHistory,
+  isUnattemptedConfiguration,
+  readUnattachedOperation,
+  type UnattachedOperation,
+} from "./attachmentHistory.js";
+import {
   readerNeed as need,
   readerText as text,
   readerStop,
+  refusing,
   captureReaderAuthorization,
   createObservationReaderLifetime,
   captureReaderQueryDATA,
@@ -27,7 +35,9 @@ import {
 
 import type { ObservationHistorySourceEntry } from "./readerAuthorization.js";
 type CapturedHistory = Readonly<{
-  history: Awaited<ReturnType<typeof captureRetainedObservationHistory>>;
+  history:
+    | Awaited<ReturnType<typeof captureRetainedObservationHistory>>
+    | Awaited<ReturnType<typeof captureRetainedAttachmentHistory>>;
   authorization: ReturnType<typeof captureReaderAuthorization>;
 }>;
 export interface ObservationInvocationState {
@@ -38,6 +48,8 @@ export interface ObservationInvocationState {
   check(): { wallMs: number; ns: bigint };
   close(): void;
   owned<T>(work: () => T | PromiseLike<T>, extra?: () => void): Promise<T>;
+  /** Null once an attachment acknowledgement exists; then captureHistory applies. */
+  captureUnattached(): Promise<UnattachedOperation | null>;
   captureHistory(): Promise<CapturedHistory>;
   authorizeUnchanged(): Promise<ReturnType<typeof captureReaderAuthorization>>;
   readCaptured(): CapturedHistory;
@@ -66,12 +78,32 @@ export async function captureObservationInvocation(
 ) {
   need(arguments.length === 2);
   if (COMPILED_OBSERVATION_HISTORY_ENTRIES.length === 0) readerStop();
-  const component = readMaintainedRootComponent(actualRoot);
+  return openObservationInvocation(actualRoot, raw, null);
+}
+/** Public Node path. The entry comes from the fixed Source profile, not the raw input. */
+export async function captureNodeObservationInvocation(
+  actualRoot: object,
+  raw: unknown,
+  entry: ObservationHistorySourceEntry,
+) {
+  need(isNodeObservationProfile(entry));
+  return openObservationInvocation(actualRoot, raw, entry);
+}
+function compiledEntry(component: ObservationHistorySourceEntry["component"]) {
   const matches = COMPILED_OBSERVATION_HISTORY_ENTRIES.filter(
     (e) => e.component === component,
   );
   need(matches.length === 1);
-  const entry = matches[0];
+  return matches[0];
+}
+async function openObservationInvocation(
+  actualRoot: object,
+  raw: unknown,
+  nodeEntry: ObservationHistorySourceEntry | null,
+) {
+  const component = readMaintainedRootComponent(actualRoot);
+  const entry = nodeEntry ?? compiledEntry(component);
+  need(entry.component === component);
   closed(entry, ["component", "componentScope", "authorizationQuery"]);
   need(Object.isFrozen(entry));
   need(!types.isProxy(raw));
@@ -82,9 +114,11 @@ export async function captureObservationInvocation(
   ]);
   const args = freeze({
     componentScope: text(entry.componentScope),
-    operationId: text(input.operationId),
+    operationId:
+      nodeEntry && input.operationId === null ? null : text(input.operationId),
     parentOperationId: text(input.parentOperationId),
   });
+  const journalOperationId = args.operationId ?? args.parentOperationId;
   need(args.operationId !== args.parentOperationId);
   need(
     input.actualActionCtx &&
@@ -135,11 +169,7 @@ export async function captureObservationInvocation(
     if (authorizedUntil !== null)
       need(lifetime.check().wallMs < authorizedUntil);
     need(readMaintainedRootComponent(actualRoot) === component);
-    need(
-      COMPILED_OBSERVATION_HISTORY_ENTRIES.filter(
-        (e) => e.component === component,
-      ).length === 1 && COMPILED_OBSERVATION_HISTORY_ENTRIES.includes(entry),
-    );
+    need(nodeEntry || compiledEntry(component) === entry);
     need(
       ctx.auth === auth &&
         auth.getUserIdentity === getIdentity &&
@@ -160,7 +190,7 @@ export async function captureObservationInvocation(
       need(
         rpc.receiver === ctx &&
           rpc.component === component &&
-          rpc.operationId === args.operationId &&
+          rpc.operationId === journalOperationId &&
           rpc.runQuery === captured.query &&
           rpc.runMutation === captured.mutation,
       );
@@ -172,7 +202,7 @@ export async function captureObservationInvocation(
     binding = await owned(() =>
       captureMaintainedJournalBinding(actualRoot, {
         actualActionCtx: ctx,
-        operationId: args.operationId,
+        operationId: journalOperationId,
       }),
     );
     guard();
@@ -182,24 +212,29 @@ export async function captureObservationInvocation(
   }
   async function authorize() {
     const who = await owned(() => getIdentity.call(auth));
-    need(who && !types.isProxy(who));
-    const token = Object.getOwnPropertyDescriptor(who, "tokenIdentifier");
-    need(token && token.enumerable && "value" in token);
-    const tokenIdentifier = text(token.value, 2048);
+    const tokenIdentifier = refusing("not_authorized", () => {
+      need(who && !types.isProxy(who));
+      const token = Object.getOwnPropertyDescriptor(who, "tokenIdentifier");
+      need(token && token.enumerable && "value" in token);
+      return text(token.value, 2048);
+    });
     const reply: unknown = await owned(() =>
       captured.query.call(ctx, entry.authorizationQuery, args),
     );
-    return captureReaderAuthorization(
-      reply,
-      args,
-      tokenIdentifier,
-      lifetime.check().wallMs,
+    const now = lifetime.check().wallMs;
+    return refusing("not_authorized", () =>
+      captureReaderAuthorization(reply, args, tokenIdentifier, now),
     );
   }
-  async function stage(operationId: string) {
+  async function loadOperation(operationId: string): Promise<unknown> {
     const operation: unknown = captureReaderQueryDATA(
       await owned(() => captured.query.call(ctx, refs.load, { operationId })),
     );
+    refusing("operation_not_found", () => object(operation));
+    return operation;
+  }
+  async function stage(operationId: string, loaded?: unknown) {
+    const operation = loaded ?? (await loadOperation(operationId));
     const load = object(operation),
       active = object(load.activeAttempt);
     const attemptId = text(active.attemptId);
@@ -234,36 +269,88 @@ export async function captureObservationInvocation(
     return { operation, attempt, events, acknowledgement };
   }
   let capturedHistory: CapturedHistory | null = null;
+  let granted: Awaited<ReturnType<typeof authorize>> | null = null;
+  let loadedAttachment: unknown;
   let used = false;
+  async function grant() {
+    if (granted) return granted;
+    granted = await authorize();
+    authorizedUntil = granted.expiresAtMs;
+    return granted;
+  }
+  /** No receipt means no owned schedule; the caller must not go looking for one. */
+  async function captureUnattached() {
+    need(nodeEntry && !used && args.operationId === null);
+    const authorization = await grant();
+    const load = await loadOperation(args.parentOperationId);
+    const acknowledged: unknown = await owned(() =>
+      captured.query.call(ctx, refs.acknowledgement, {
+        operationId: args.parentOperationId,
+      }),
+    );
+    if (acknowledged !== null) {
+      loadedAttachment = load;
+      return null;
+    }
+    used = true;
+    const unattached = refusing("unsupported_execution_profile", () =>
+      readUnattachedOperation(load, args.parentOperationId),
+    );
+    refusing("authorization_scope_mismatch", () =>
+      matchConfigureDATA(authorization.providerScope, {
+        mode: "platform",
+        stripeAccount: null,
+        livemode: unattached.expected.livemode,
+        customerAccountId: unattached.expected.customerAccountId,
+        subscriptionId: unattached.expected.subscriptionId,
+        scheduleId: null,
+      }),
+    );
+    return unattached;
+  }
   async function captureHistory(): Promise<CapturedHistory> {
     need(!used);
     used = true;
     lifetime.check();
     guard();
-    const authorization = await authorize();
-    authorizedUntil = authorization.expiresAtMs;
-    const parent = await stage(args.parentOperationId),
-      configure = await stage(args.operationId);
-    const history = await owned(() =>
-      captureRetainedObservationHistory({ parent, configure }),
+    const authorization = await grant();
+    const parent = await stage(args.parentOperationId, loadedAttachment);
+    const loadedConfigure =
+      nodeEntry && args.operationId !== null
+        ? await loadOperation(args.operationId)
+        : undefined;
+    const attachmentOnly =
+      args.operationId === null ||
+      (loadedConfigure !== undefined &&
+        isUnattemptedConfiguration(loadedConfigure, args.parentOperationId));
+    const configure = attachmentOnly
+      ? null
+      : await stage(text(args.operationId), loadedConfigure);
+    const history = await owned<CapturedHistory["history"]>(() =>
+      configure
+        ? captureRetainedObservationHistory({ parent, configure })
+        : captureRetainedAttachmentHistory(parent),
     );
     const receipt = history.attachmentReceipt;
-    matchConfigureDATA(authorization.providerScope, {
-      mode: "platform",
-      stripeAccount: null,
-      livemode: receipt.livemode,
-      customerAccountId: receipt.customerAccountId,
-      subscriptionId: receipt.subscriptionId,
-      scheduleId: receipt.scheduleId,
-    });
+    refusing("authorization_scope_mismatch", () =>
+      matchConfigureDATA(authorization.providerScope, {
+        mode: "platform",
+        stripeAccount: null,
+        livemode: receipt.livemode,
+        customerAccountId: receipt.customerAccountId,
+        subscriptionId: receipt.subscriptionId,
+        scheduleId: receipt.scheduleId,
+      }),
+    );
     capturedHistory = Object.freeze({ history, authorization });
     return capturedHistory;
   }
   async function authorizeUnchanged() {
-    need(capturedHistory);
-    const final = await authorize();
-    matchConfigureDATA(final, capturedHistory.authorization);
-    need(lifetime.check().wallMs < capturedHistory.authorization.expiresAtMs);
+    need(granted);
+    const initial = granted,
+      final = await authorize();
+    refusing("authorization_changed", () => matchConfigureDATA(final, initial));
+    need(lifetime.check().wallMs < initial.expiresAtMs);
     guard();
     return final;
   }
@@ -287,6 +374,7 @@ export async function captureObservationInvocation(
           extra?.();
         });
       },
+      captureUnattached,
       captureHistory,
       authorizeUnchanged,
       readCaptured() {

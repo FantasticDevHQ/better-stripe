@@ -949,6 +949,10 @@ generation/deployed compatibility and final Dojo acceptance remain outstanding.
 
 ### Private fresh authorized history reader
 
+The public [`observeRenewalPriceReplacement`](./client-api.md#observe-a-renewal-price-replacement)
+method reaches this code through a separate, source-bound profile. The empty
+production lists described here still apply to every other caller.
+
 `captureAuthorizedObservationHistoryReader` supplies a private once-only `read()`
 method for a freshly authenticated Action. Its production compiled entry list is
 empty and refuses before root, Action or clock reflection. An enabled trusted

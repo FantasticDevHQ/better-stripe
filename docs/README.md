@@ -48,6 +48,7 @@ Guides marked internal describe modules without a public package export.
 
 - [Public renewal attachment](renewal-attachment.md), host authorization, one provider write and journal readback.
 - [Public renewal configuration](renewal-configuration.md), exact attachment binding, phase preservation, journal ACK and detailed limits.
+- [Public renewal observation](client-api.md#observe-a-renewal-price-replacement), provider-confirmed state, host grants and retained evidence.
 - [Exact price replacement at renewal](renewal-price-replacements.md), the pure `prepareRenewalPriceReplacement` contract.
 - [Context reads and attachment request preparation](renewal-context-reads.md), `readRenewalPriceReplacementContext` and `prepareRenewalScheduleAttachment`.
 - [Compare renewal schedule material](renewal-material-observation.md), `inspectRenewalScheduleMaterialV2` over supplied reads.

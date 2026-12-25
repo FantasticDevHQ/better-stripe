@@ -26,6 +26,28 @@
 - Remove internal tracker references from public documentation and add a
   regression check that prevents their reintroduction.
 
+## [0.124.0](https://github.com/FantasticDevHQ/better-stripe/compare/v0.123.0...v0.124.0) (2026-12-25)
+
+
+### Features
+
+* **checkout:** accept typed statement descriptor suffix for platform payments ([51defc3](https://github.com/FantasticDevHQ/better-stripe/commit/51defc333e963e7e2d9a4e55cca64126527dc80e))
+* **checkout:** BTS-293 accept statement descriptor suffix for platform payments ([#533](https://github.com/FantasticDevHQ/better-stripe/issues/533)) ([51defc3](https://github.com/FantasticDevHQ/better-stripe/commit/51defc333e963e7e2d9a4e55cca64126527dc80e))
+* **payments:** BTS-393 support off-session confirmation and expose the saved payment method ([#534](https://github.com/FantasticDevHQ/better-stripe/issues/534)) ([2c8c686](https://github.com/FantasticDevHQ/better-stripe/commit/2c8c686dcdde83c7023c2d2a69ed06a0026e1d02))
+* **payments:** support off-session confirmation and expose the saved payment method (BTS-393) ([2c8c686](https://github.com/FantasticDevHQ/better-stripe/commit/2c8c686dcdde83c7023c2d2a69ed06a0026e1d02))
+* **renewal:** BTS-306 deliver public renewal observation ([#537](https://github.com/FantasticDevHQ/better-stripe/issues/537)) ([dae9d9a](https://github.com/FantasticDevHQ/better-stripe/commit/dae9d9a9d9366f85e7f650851a153a6f3415759f))
+
+
+### Bug Fixes
+
+* **release:** BTS-388 fail the Release run when a release goes unpublished ([#532](https://github.com/FantasticDevHQ/better-stripe/issues/532)) ([5761ca1](https://github.com/FantasticDevHQ/better-stripe/commit/5761ca192ed9a612b1de6db54df3e673db80f468))
+
+
+### Continuous Integration
+
+* BTS-394 optimize CI workflows and fix pr-standard startup_failure ([#538](https://github.com/FantasticDevHQ/better-stripe/issues/538)) ([abfcfc0](https://github.com/FantasticDevHQ/better-stripe/commit/abfcfc0f346de907dbc72e37452c535526121078))
+* optimize GitHub Actions workflows and fix pr-standard startup_failure ([abfcfc0](https://github.com/FantasticDevHQ/better-stripe/commit/abfcfc0f346de907dbc72e37452c535526121078))
+
 ## [0.123.0](https://github.com/FantasticDevHQ/better-stripe/compare/v0.122.5...v0.123.0) (2026-12-25)
 
 ### Features

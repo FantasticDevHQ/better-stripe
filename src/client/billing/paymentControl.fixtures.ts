@@ -97,6 +97,21 @@ export function createStripeTestLayer(key: string) {
     const token = params.get("confirmation_token") ?? "";
     const method = params.get("payment_method");
     const manual = intent.confirmation_method === "manual";
+    const offSession = params.get("off_session") === "true";
+    const decline =
+      offSession && method === "pm_needs_authentication"
+        ? {
+            type: "card_error",
+            code: "authentication_required",
+            decline_code: "authentication_required",
+            message: "This transaction requires authentication.",
+          }
+        : {
+            type: "card_error",
+            code: "card_declined",
+            decline_code: "generic_decline",
+            message: "Your card was declined.",
+          };
     const outcome =
       !token &&
       !method &&
@@ -104,9 +119,15 @@ export function createStripeTestLayer(key: string) {
       intent.status === "requires_confirmation" &&
       intent.payment_method
         ? "succeeded"
-        : manual && method === "pm_server_card"
-          ? "requires_action"
-          : TOKEN_OUTCOMES[token];
+        : manual && method === "pm_saved_card"
+          ? "succeeded"
+          : manual && method === "pm_needs_authentication" && offSession
+            ? "declined"
+            : manual &&
+                (method === "pm_server_card" ||
+                  method === "pm_needs_authentication")
+              ? "requires_action"
+              : TOKEN_OUTCOMES[token];
     if (!outcome)
       return error(400, {
         type: "invalid_request_error",
@@ -123,24 +144,10 @@ export function createStripeTestLayer(key: string) {
       cancelableWhileProcessing: token === "ctoken_processing_cancelable",
       amount_received: status === "succeeded" ? intent.amount : 0,
       latest_charge: status === "succeeded" ? `ch_${intent.id}` : null,
-      last_payment_error:
-        outcome === "declined"
-          ? {
-              type: "card_error",
-              code: "card_declined",
-              decline_code: "generic_decline",
-              message: "Your card was declined.",
-            }
-          : null,
+      last_payment_error: outcome === "declined" ? decline : null,
     });
     if (outcome === "declined")
-      return error(402, {
-        type: "card_error",
-        code: "card_declined",
-        decline_code: "generic_decline",
-        message: "Your card was declined.",
-        payment_intent: intent,
-      });
+      return error(402, { ...decline, payment_intent: intent });
     return { status: 200, body: intent };
   }
 

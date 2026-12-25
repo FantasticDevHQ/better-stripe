@@ -179,6 +179,10 @@ a client secret.
   still have taken effect. Check the payment with `getState`, and release the
   hold only after `cancel` reports `canceled` or `already_canceled`. Choose a value no earlier than the time your own mutation accepted as
   "sent".
+- `offSession: true` (optional). Marks a server-initiated charge of a saved card
+  while the customer is absent, by sending `off_session: true` to Stripe. See
+  [Charge a saved card off-session](#charge-a-saved-card-off-session). It cannot
+  be combined with `afterAuthentication`.
 - `returnUrl` (optional). Passed to Stripe for authentication flows that redirect.
 
 `confirm` only sends a confirmation for a payment its ownership read observes in
@@ -203,6 +207,41 @@ The result is `{ paymentIntentId, status, clientSecret?, lastPaymentError? }`:
 - `requires_payment_method` with `lastPaymentError`: the attempt failed, for
   example a decline. It is reported instead of thrown. The buyer can try again
   with new card details on the same `paymentIntentId` while the hold lasts.
+
+### Charge a saved card off-session
+
+For a renewal or another charge the customer agreed to in advance, save the card
+with `createSetupIntent` and `usage: "off_session"`. Once
+[`getSetupIntentFromStripe`](setup-intent-recovery.md) reports `succeeded`, store
+its `paymentMethodId` with the customer's consent. Then prepare the payment for
+the same `customerAccount` with `serverOnlyConfirmation: true` and confirm it:
+
+```ts
+const { paymentIntentId } = await betterStripe.paymentControl.prepare(ctx, {
+  userId,
+  customerAccount,
+  amount: renewal.amount,
+  currency: renewal.currency,
+  serverOnlyConfirmation: true,
+  idempotencyKey: `renewal:${renewal._id}:prepare`,
+});
+// Persist paymentIntentId with the renewal before confirming.
+const result = await betterStripe.paymentControl.confirm(ctx, {
+  userId,
+  customerAccount,
+  paymentIntentId,
+  paymentMethodId: renewal.paymentMethodId,
+  offSession: true,
+});
+```
+
+The bank can still ask for authentication. Stripe then declines the off-session
+charge, and `confirm` returns `requires_payment_method` with
+`lastPaymentError.code` set to `authentication_required` instead of throwing.
+Treat any result other than `succeeded` or `processing` as not paid, including
+`requires_action`. To recover, bring the customer back and confirm the same
+payment without `offSession`. That attempt uses its own Stripe idempotency key,
+so the same card can be used again and authenticated.
 
 ### Migrate to server-only confirmation
 

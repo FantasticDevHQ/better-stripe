@@ -269,6 +269,7 @@ export async function confirmPaymentIntent(
   const token = opts.confirmationTokenId;
   const method = opts.paymentMethodId;
   const afterAuthentication = opts.afterAuthentication === true;
+  const offSession = opts.offSession === true;
   const notAfter = opts.notAfter;
   const returnUrl = opts.returnUrl;
   if (
@@ -281,6 +282,11 @@ export async function confirmPaymentIntent(
     throwStripeError(
       "INVALID_CONFIGURATION",
       "Confirmation needs one ConfirmationToken or PaymentMethod ID and a finite deadline.",
+    );
+  if (offSession && afterAuthentication)
+    throwStripeError(
+      "INVALID_CONFIGURATION",
+      "A confirmation after customer authentication cannot be off-session.",
     );
   refuseIfLate(notAfter);
   const intent = await retrieveOwnedPayment(stripe, component, ctx, opts);
@@ -323,10 +329,13 @@ export async function confirmPaymentIntent(
               ? { confirmation_token: token }
               : { payment_method: method }),
           ...(manual ? { use_stripe_sdk: true } : {}),
+          ...(offSession ? { off_session: true } : {}),
           ...(returnUrl ? { return_url: returnUrl } : {}),
         },
         {
-          idempotencyKey: `bs-${afterAuthentication ? "reconfirm" : "confirm"}:${intent.id}:${method ?? token}`,
+          // Off-session attempts have their own key, so the same card can be
+          // confirmed on-session after an authentication_required decline.
+          idempotencyKey: `bs-${afterAuthentication ? "reconfirm" : offSession ? "confirm-off-session" : "confirm"}:${intent.id}:${method ?? token}`,
         },
       ),
     );

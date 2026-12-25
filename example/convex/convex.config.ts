@@ -14,6 +14,7 @@ const app = defineApp({
     STRIPE_PUBLISHABLE_KEY: v.optional(v.string()),
     STRIPE_WEBHOOK_SECRET: v.optional(v.string()),
     STRIPE_WEBHOOK_SECRET_V2: v.optional(v.string()),
+    RENEWAL_EXAMPLE_JWKS: v.optional(v.string()),
   },
 });
 app.use(betterStripe, {

@@ -26,7 +26,7 @@ vi.mock("stripe", () => ({
   },
 }));
 
-import { api } from "../_generated/api";
+import { api, internal } from "../_generated/api";
 import schema from "../schema";
 import { stripe } from "../stripe/helpers";
 
@@ -232,3 +232,47 @@ it.each([
     expect(stripe.createCheckoutSession).not.toHaveBeenCalled();
   },
 );
+
+describe("server-only platform charge checkout", () => {
+  const ref = internal.marketplace.checkoutActions.createPlatformChargeCheckout;
+  const args = {
+    idempotencyKey: "purchase:one",
+    userId: "buyer",
+    stripePriceId: "price_store",
+    returnUrl: "https://example.com/return",
+  };
+
+  it.each([{ statementDescriptorSuffix: "ACME STORE" }, {}])(
+    "forwards %j without a destination",
+    async (suffix) => {
+      const t = convexTest(schema, modules);
+      await t.action(ref, { ...args, ...suffix });
+      expect(stripe.createCheckoutSession).toHaveBeenCalledExactlyOnceWith(
+        expect.anything(),
+        { ...args, ...suffix, mode: "payment" },
+      );
+    },
+  );
+
+  it.each([
+    [{ statementDescriptorSuffix: 42 }, /Expected.*string/s],
+    [{ destinationAccountId: "acct_store" }, /Unexpected field/],
+  ])("refuses input %j", async (extra, message) => {
+    const t = convexTest(schema, modules);
+    await expect(t.action(ref, { ...args, ...extra } as never)).rejects.toThrow(
+      message,
+    );
+    expect(stripe.createCheckoutSession).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    { active: false, type: "one_time" },
+    { active: true, type: "recurring" },
+    null,
+  ])("refuses price %j", async (price) => {
+    vi.mocked(stripe.getPriceByStripeId).mockResolvedValue(price as never);
+    const t = convexTest(schema, modules);
+    await expect(t.action(ref, args)).rejects.toThrow(/active one-time price/);
+    expect(stripe.createCheckoutSession).not.toHaveBeenCalled();
+  });
+});

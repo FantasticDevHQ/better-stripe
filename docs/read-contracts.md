@@ -243,6 +243,11 @@ with no new trial, then perform any authorized cancellation before executing the
 persisted request. Preserve cancellation and creation recovery separately. A
 failed or lost response does not establish successful cancellation or payment.
 
+An explicit [`statementDescriptorSuffix`](client-api.md#one-time-checkout-statement-suffix)
+is validated during preparation and captured in the snapshot. Execution and
+retries send that exact suffix even if account or platform defaults change later.
+Snapshots stored before this option existed still execute unchanged.
+
 The original `createCheckoutSession` uses the same maintained renderer and
 submission path and retains its existing behavior. The prepared contract adds
 strict correlation checks for the buyer, account and price and preserves

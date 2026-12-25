@@ -28,11 +28,10 @@
 
 ## [0.125.1](https://github.com/FantasticDevHQ/better-stripe/compare/v0.125.0...v0.125.1) (2026-12-25)
 
-
 ### Bug Fixes
 
-* **renewal:** BTS-304 keep approval IDs clear of the card-number guard ([#544](https://github.com/FantasticDevHQ/better-stripe/issues/544)) ([ed464b3](https://github.com/FantasticDevHQ/better-stripe/commit/ed464b318c1971815a2da77131f2bb1203955105))
-* **renewal:** keep approval IDs clear of the card-number guard (BTS-304) ([ed464b3](https://github.com/FantasticDevHQ/better-stripe/commit/ed464b318c1971815a2da77131f2bb1203955105))
+- **renewal:** keep approval IDs clear of the card-number guard ([#544](https://github.com/FantasticDevHQ/better-stripe/issues/544)) ([ed464b3](https://github.com/FantasticDevHQ/better-stripe/commit/ed464b318c1971815a2da77131f2bb1203955105))
+- **renewal:** keep approval IDs clear of the card-number guard ([ed464b3](https://github.com/FantasticDevHQ/better-stripe/commit/ed464b318c1971815a2da77131f2bb1203955105))
 
 ## [0.125.0](https://github.com/FantasticDevHQ/better-stripe/compare/v0.124.0...v0.125.0) (2026-12-25)
 

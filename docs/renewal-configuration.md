@@ -1,5 +1,8 @@
 # Configure an attached renewal schedule
 
+This is the detailed reference for one step of
+[Change a subscription price at renewal](./renewal-price-replacement.md).
+
 Use `BetterStripe` from `@fantastic.dev/better-stripe/node` in a Convex Node
 action. Call `configureRenewalSchedule` after a successful
 `attachRenewalSchedule` on the **same SDK instance and action context**, within

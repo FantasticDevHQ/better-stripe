@@ -88,90 +88,92 @@ export function RenewalChangeCard({ change }: { change: RenewalChange }) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex flex-wrap items-center gap-2">
-          Subscription change
+        <CardTitle>
+          Subscription change{" "}
           <Badge variant={badgeVariant[state.tone]} role="status">
             {state.label}
           </Badge>
         </CardTitle>
         <CardDescription>{state.detail}</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        {terms && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            <Price
-              heading={effective ? "Previous price" : "Current price"}
-              when={`${effective ? "Ended" : "Paid until"} ${dateOf(terms.periodEnd)}`}
-              terms={terms.current}
-              quantity={terms.quantity}
-            />
-            <Price
-              heading={effective ? "Current price" : "New price"}
-              when={`${effective ? "Started" : "Starts"} ${dateOf(terms.periodEnd)}`}
-              terms={terms.target}
-              quantity={terms.quantity}
-            />
+      <CardContent>
+        <div className="space-y-4">
+          {terms && (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Price
+                heading={effective ? "Previous price" : "Current price"}
+                when={`${effective ? "Ended" : "Paid until"} ${dateOf(terms.periodEnd)}`}
+                terms={terms.current}
+                quantity={terms.quantity}
+              />
+              <Price
+                heading={effective ? "Current price" : "New price"}
+                when={`${effective ? "Started" : "Starts"} ${dateOf(terms.periodEnd)}`}
+                terms={terms.target}
+                quantity={terms.quantity}
+              />
+            </div>
+          )}
+          {failed && (
+            <Alert variant="destructive">
+              <AlertDescription>
+                That step did not finish. The state above is the last one we
+                recorded.
+              </AlertDescription>
+            </Alert>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {state.mayReview && (
+              <Button
+                variant={terms ? "outline" : "default"}
+                disabled={busy}
+                onClick={() => run(() => review({ changeId }))}
+              >
+                {terms ? "Reload terms" : "Review terms"}
+              </Button>
+            )}
+            {terms && !started && !approved && (
+              <Button
+                disabled={busy}
+                onClick={() =>
+                  run(() => approve({ changeId, reviewedAt: terms.reviewedAt }))
+                }
+              >
+                Approve these terms
+              </Button>
+            )}
+            {approved && !started && (
+              <Button
+                disabled={busy}
+                onClick={() =>
+                  run(async () => {
+                    await schedule({ changeId });
+                    await check({ changeId }).catch(() => null);
+                  })
+                }
+              >
+                Schedule the change
+              </Button>
+            )}
+            {/* Stays available while scheduling: it stops steps not yet started. */}
+            {approved && !finished && (
+              <Button
+                variant="outline"
+                onClick={() => void withdraw({ changeId }).catch(() => null)}
+              >
+                Withdraw approval
+              </Button>
+            )}
+            {attachment && !state.mayReview && (
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => run(() => check({ changeId }))}
+              >
+                Check with Stripe
+              </Button>
+            )}
           </div>
-        )}
-        {failed && (
-          <Alert variant="destructive">
-            <AlertDescription>
-              That step did not finish. The state above is the last one we
-              recorded.
-            </AlertDescription>
-          </Alert>
-        )}
-        <div className="flex flex-wrap gap-2">
-          {state.mayReview && (
-            <Button
-              variant={terms ? "outline" : "default"}
-              disabled={busy}
-              onClick={() => run(() => review({ changeId }))}
-            >
-              {terms ? "Reload terms" : "Review terms"}
-            </Button>
-          )}
-          {terms && !started && !approved && (
-            <Button
-              disabled={busy}
-              onClick={() =>
-                run(() => approve({ changeId, reviewedAt: terms.reviewedAt }))
-              }
-            >
-              Approve these terms
-            </Button>
-          )}
-          {approved && !started && (
-            <Button
-              disabled={busy}
-              onClick={() =>
-                run(async () => {
-                  await schedule({ changeId });
-                  await check({ changeId }).catch(() => null);
-                })
-              }
-            >
-              Schedule the change
-            </Button>
-          )}
-          {/* Stays available while scheduling: it stops steps not yet started. */}
-          {approved && !finished && (
-            <Button
-              variant="outline"
-              onClick={() => void withdraw({ changeId }).catch(() => null)}
-            >
-              Withdraw approval
-            </Button>
-          )}
-          {attachment && !state.mayReview && (
-            <Button
-              variant="outline"
-              disabled={busy}
-              onClick={() => run(() => check({ changeId }))}
-            >
-              Check with Stripe
-            </Button>
-          )}
         </div>
       </CardContent>
     </Card>

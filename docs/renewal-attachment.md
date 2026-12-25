@@ -153,8 +153,9 @@ by this API. Retain unknown/conflict evidence and coordinate reconciliation with
 the other writers before taking another action.
 
 This API adds no real-Stripe verification claim by itself. Use the PR's current
-sandbox evidence to assess the tested runtime and provider conditions. The
-example app's full renewal UI and production adoption remain separate work.
+sandbox evidence to assess the tested runtime and provider conditions. See
+[Change a subscription price at renewal](./renewal-price-replacement.md) for the
+complete workflow and the example app's page.
 
 ## Sandbox qualification probe
 

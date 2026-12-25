@@ -183,7 +183,8 @@ function checkExampleApp(exampleRoot = root) {
     if (rel.endsWith(".test.ts")) return false;
     // Convex bundler entryPoints excludes schema.ts at every directory depth.
     if (basename(path) === "schema.ts") return false;
-    if (rel === "convex.config.ts") return false;
+    // Convex loads these two root files itself; codegen never imports them.
+    if (rel === "convex.config.ts" || rel === "auth.config.ts") return false;
     return true;
   });
 

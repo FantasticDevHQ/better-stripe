@@ -1,0 +1,61 @@
+name: Renewal E2E
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - "example/convex/renewalChange/**"
+      - "example/convex/auth.config.ts"
+      - "example/e2e/customer/renewal-change.spec.ts"
+      - "example/scripts/renewal-*.ts"
+      - "example/src/components/renewal-change-card.tsx"
+      - "example/src/lib/renewal-change.ts"
+      - "example/src/pages/demo/renewal.tsx"
+      - "example/test-fixtures/**"
+      - "src/client/billing/renewal*/**"
+      - "src/component/renewalOperations/**"
+      - ".github/workflows/renewal-e2e.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: renewal-e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  renewal:
+    name: Renewal change in the example app
+    if: github.event_name != 'pull_request' || !github.event.pull_request.draft
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      NODE_OPTIONS: --max-old-space-size=2048
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Cache Convex backend and Playwright browser
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cache/convex
+            ~/.cache/ms-playwright
+          key: ${{ runner.os }}-renewal-e2e-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter ./example exec playwright install --with-deps --only-shell chromium
+      - run: pnpm worktree:setup
+      - run: pnpm --filter ./example run e2e:renewal
+      - name: Upload screenshots, videos and traces
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: renewal-e2e
+          path: example/test-results
+          retention-days: 3
+      - name: Backend log
+        if: failure()
+        run: tail -100 .worktree/backend.log

@@ -115,6 +115,19 @@ it("refuses changed terms before any write and allows a new review", async () =>
   expect(await h.change()).toMatchObject({ refusal: null, approval: null });
 });
 
+it("refuses identifiers the SDK will not store, before any write", async () => {
+  // Thirteen digits in a row look like a card number to the SDK.
+  const h = await example("casey1234567890123");
+  await h.review();
+  await h.approve();
+  await h.schedule();
+  expect(await h.change()).toMatchObject({
+    refusal: "terms_changed_or_unsupported",
+    attachment: null,
+  });
+  expect(h.owner.writes).toEqual([]);
+});
+
 it("stays attached but incomplete when approval is withdrawn mid-flight", async () => {
   const h = await example();
   await h.review();

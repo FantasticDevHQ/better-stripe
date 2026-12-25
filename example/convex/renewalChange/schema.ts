@@ -88,7 +88,5 @@ export const renewalChangeTables = {
     attachment: v.union(stage, v.null()),
     configuration: v.union(stage, v.null()),
     observation: v.union(observation, v.null()),
-  })
-    .index("by_user", ["userId"])
-    .index("by_user_and_subscription", ["userId", "subscriptionId"]),
+  }).index("by_user_and_subscription", ["userId", "subscriptionId"]),
 };

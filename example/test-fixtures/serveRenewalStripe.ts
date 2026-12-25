@@ -8,9 +8,8 @@ import { createRenewalStripe } from "./renewalStripe";
  * `onWrite` runs after Stripe accepted a write and before it responds.
  */
 export async function serveRenewalStripe({
-  port = 0,
   onWrite,
-}: { port?: number; onWrite?: () => Promise<unknown> } = {}) {
+}: { onWrite?: () => Promise<unknown> } = {}) {
   const stripe = createRenewalStripe();
   const gates = new Map<string, { wait: Promise<void>; open: () => void }>();
   const server = createServer((request, response) => {
@@ -24,10 +23,10 @@ export async function serveRenewalStripe({
           .end(JSON.stringify(value));
       const [, area, action] = url.pathname.split("/");
       if (area === "e2e") {
-        if (action === "health") return json(200, {});
         const { name, fault = null } = JSON.parse(body);
         if (action === "add") stripe.add(name).fault = fault;
         if (action === "renew") stripe.renew(name);
+        if (action === "reprice") stripe.reprice(name);
         if (action === "hold") {
           let open = () => {};
           const wait = new Promise<void>((resolve) => (open = resolve));
@@ -47,9 +46,7 @@ export async function serveRenewalStripe({
       return json(reply.status, reply.body);
     })().catch(() => request.socket.destroy());
   });
-  await new Promise<void>((resolve) =>
-    server.listen(port, "127.0.0.1", resolve),
-  );
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   return {
     stripe,
     url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,

@@ -206,16 +206,45 @@ The role menu, command menu, and route redirects use the same role rules. These 
 
 For the opt-in local sandbox browser checks, run `E2E_LIVE_BACKEND=1 pnpm exec playwright test marketplace-roles.spec.ts` from `example/`. These tests use a normal browser and record video. They create synthetic test-mode payments and a subscription.
 
+## Change a price at renewal
+
+`/demo/renewal` (**Plan change at renewal** in the customer menu) moves a test-mode
+subscription to another product's price when its paid period ends. It shows the
+current terms, an incomplete attachment, the scheduled change and the effective
+change. See the [renewal guide](../docs/renewal-price-replacement.md) for the
+workflow and its limits.
+
+You need a test-mode subscription and target price that match the
+[supported profile](../docs/renewal-price-replacement.md#supported-subscriptions).
+From `example/`, offer the change:
+
+```sh
+pnpm run renewal:offer --subscription sub_… --price price_… --product prod_… \
+  --site https://<deployment>.convex.site --app http://localhost:5173
+```
+
+The command prints a signed-in link that works for 12 hours. It creates a key pair,
+stores only the public key in `RENEWAL_EXAMPLE_JWKS` on your development deployment,
+and discards the private key. Running it again signs out earlier links. Anyone with
+the link can approve this change, so use it only with test data.
+
+The server code is in `convex/renewalChange/`: `policy.ts` and `queries.ts` hold the
+authorization, `mutations.ts` the consent and operation records, and `actions.ts` the
+public package calls.
+
+Browser tests run the page against a local Convex backend and a simulated Stripe.
+After `pnpm worktree:setup` in the repository root, run `pnpm run e2e:renewal` from
+`example/`. The `Renewal E2E` workflow runs the same command on GitHub.
+
 ## Demo security model
 
 Renewal component integration tests use this existing app and its opt-in
 authenticated [renewal authorization queries](../docs/renewal-example-authorization.md).
 Their permission fixtures do not authenticate the persona switcher or issue
-production consent grants. The package now exposes a limited test-mode
-[Node attachment API](../docs/renewal-attachment.md); this example does not yet
-provide the complete attach/configure/observe renewal workflow.
+production consent grants. Only the [renewal page](#change-a-price-at-renewal) needs
+a real signed-in identity.
 
-This app has **no real authentication**. The role switcher just picks a
+Apart from that page, this app has **no real authentication**. The role switcher just picks a
 seeded persona and every Convex call passes that persona's `userId` as a
 plain argument -- nothing cryptographically proves the request came from
 that persona (see `userId: ""`, the app's sentinel for an unattributed
@@ -767,7 +796,7 @@ example/
 │   ├── storePlans/, storeBalance/, sellerCosts/      # Paid store plans and seller cost billing
 │   ├── sellerAffiliateRates/, affiliateDefaults/, affiliateRecovery/  # Affiliate terms + recovery
 │   ├── recipientPayouts/, payoutWorkers/, settlement/  # Payout policy, worker, settlement
-│   ├── meteredProducts/, meteredUsage/, renewalAuthorization/  # Usage billing + renewals
+│   ├── meteredProducts/, meteredUsage/, renewalAuthorization/, renewalChange/  # Usage billing + renewals
 │   ├── admin/                    # Setup page actions, seed/ and reset/ (CLI: admin/seed/actions:run)
 │   ├── adminTesting/, sandboxFixtures/               # Test-mode triggers and sandbox fixtures
 │   ├── checkoutExamples/, embeddedExamples/, readContracts/  # Integration example backends

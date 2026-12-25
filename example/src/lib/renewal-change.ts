@@ -110,7 +110,7 @@ export function describeRenewal(change: RenewalChange): RenewalState {
   if (change.schedulingStartedAt !== null)
     return state(
       "Scheduling",
-      "Sending this change to Stripe. If this does not finish within a minute, check with Stripe.",
+      "Sending this change to Stripe. If it does not finish within a minute, contact support.",
       "progress",
     );
   if (approval && !approval.withdrawn)

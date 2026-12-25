@@ -5,13 +5,17 @@ import type { AuthConfig } from "convex/server";
  * unauthenticated demo. A developer creates a key pair and a signed-in link with
  * `pnpm run renewal:offer`; this deployment holds only the public key.
  */
+// Convex sets this itself, and auth.config.ts cannot read the typed `env`.
+// eslint-disable-next-line @convex-dev/no-process-env
+const site = process.env.CONVEX_SITE_URL;
+
 export default {
   providers: [
     {
       type: "customJwt",
       applicationID: "better-stripe-renewal-example",
-      issuer: `${process.env.CONVEX_SITE_URL}/renewal-example`,
-      jwks: `${process.env.CONVEX_SITE_URL}/renewal-example/jwks.json`,
+      issuer: `${site}/renewal-example`,
+      jwks: `${site}/renewal-example/jwks.json`,
       algorithm: "ES256",
     },
   ],

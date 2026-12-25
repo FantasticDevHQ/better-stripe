@@ -104,6 +104,7 @@ async function attach(
     { changeId },
   );
   let prepared;
+  let operationId;
   try {
     const context = await client.readRenewalPriceReplacementContext(ctx, {
       expected,
@@ -121,19 +122,19 @@ async function attach(
       attachKey: `renewal:${authorization.id}:attach`,
       firstDispatchedAt: seconds(),
     });
+    operationId = await ctx.runMutation(mutations.storeOperation, {
+      changeId,
+      stage: "attachment",
+      ...prepared,
+    });
   } catch {
-    // The terms changed or are outside the supported profile. No operation yet.
+    // The terms changed or are outside the supported profile. Nothing was sent.
     await ctx.runMutation(mutations.recordRefusal, {
       changeId,
       reason: "terms_changed_or_unsupported",
     });
     return null;
   }
-  const operationId = await ctx.runMutation(mutations.storeOperation, {
-    changeId,
-    stage: "attachment",
-    ...prepared,
-  });
   const result = await client.attachRenewalSchedule(ctx, {
     operationId,
     requestBinding: prepared.requestBinding,
@@ -163,6 +164,7 @@ async function configure(
     operationId: parentId,
   });
   let prepared;
+  let operationId;
   try {
     if (!parent?.activeAttempt || !receipt)
       throw new Error("Attachment receipt required");
@@ -179,6 +181,11 @@ async function configure(
       configureKey: `renewal:${authorization.id}:configure`,
       firstDispatchedAt: seconds(),
     });
+    operationId = await ctx.runMutation(mutations.storeOperation, {
+      changeId,
+      stage: "configuration",
+      ...prepared,
+    });
   } catch {
     await ctx.runMutation(mutations.recordRefusal, {
       changeId,
@@ -186,11 +193,6 @@ async function configure(
     });
     return;
   }
-  const operationId = await ctx.runMutation(mutations.storeOperation, {
-    changeId,
-    stage: "configuration",
-    ...prepared,
-  });
   const result = await client.configureRenewalSchedule(ctx, {
     operationId,
     requestBinding: prepared.requestBinding,

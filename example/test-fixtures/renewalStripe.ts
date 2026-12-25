@@ -3,7 +3,7 @@
  * the public renewal methods send, and builds the replacement phase from the
  * actual configure request. Synthetic data; it proves nothing about real Stripe.
  *
- * The backend tests stub `fetch` with it. The browser E2E serves it over HTTP.
+ * `serveRenewalStripe` serves it to the backend tests and the browser E2E.
  */
 type Data = Record<string, unknown>;
 export type RenewalReply = { status: number; body: unknown } | "lost";
@@ -411,6 +411,13 @@ export function createRenewalStripe(now = () => Math.floor(Date.now() / 1000)) {
       const owner = subscribers.get(name);
       if (!owner) throw new Error(`Unknown subscriber: ${name}`);
       return owner;
+    },
+    /** The seller moves the subscription to the other price before scheduling. */
+    reprice(name: string) {
+      const owner = this.get(name);
+      const [item] = owner.subscription.items.data;
+      item.price = owner.prices.target;
+      item.plan = plan(owner.prices.target);
     },
     /** What Stripe does at the boundary: the target phase starts and invoices. */
     renew(name: string) {

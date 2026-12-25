@@ -3,8 +3,12 @@ import { resolve } from "node:path";
 
 const exampleDir = resolve(import.meta.dirname, "..");
 
+/** Set to select a deployment by env file, such as a worktree's local backend. */
+const { CONVEX_ENV_FILE } = process.env;
+const selection = CONVEX_ENV_FILE ? ["--env-file", CONVEX_ENV_FILE] : [];
+
 export function convex(args: string[], timeoutMs = 120_000): string {
-  return execFileSync("npx", ["convex", ...args], {
+  return execFileSync("npx", ["convex", ...args, ...selection], {
     cwd: exampleDir,
     encoding: "utf-8",
     timeout: timeoutMs,

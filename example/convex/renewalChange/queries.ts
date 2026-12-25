@@ -46,7 +46,7 @@ export const list = query({
     const user = await historyActor(ctx);
     const changes = await ctx.db
       .query("renewalChanges")
-      .withIndex("by_user", (q) => q.eq("userId", user._id))
+      .withIndex("by_user_and_subscription", (q) => q.eq("userId", user._id))
       .take(20);
     return changes
       .filter((change) => change.tokenIdentifier === user.authTokenIdentifier)

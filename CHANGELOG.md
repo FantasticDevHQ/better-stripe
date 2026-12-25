@@ -28,10 +28,9 @@
 
 ## [0.125.0](https://github.com/FantasticDevHQ/better-stripe/compare/v0.124.0...v0.125.0) (2026-12-25)
 
-
 ### Features
 
-* **renewal:** BTS-304 ship the renewal example and guide ([#541](https://github.com/FantasticDevHQ/better-stripe/issues/541)) ([3938daa](https://github.com/FantasticDevHQ/better-stripe/commit/3938daa44c80a875f1bb0559dfaeffeff327f320))
+- **renewal:** ship the renewal example and guide ([#541](https://github.com/FantasticDevHQ/better-stripe/issues/541)) ([3938daa](https://github.com/FantasticDevHQ/better-stripe/commit/3938daa44c80a875f1bb0559dfaeffeff327f320))
 
 ## [0.124.0](https://github.com/FantasticDevHQ/better-stripe/compare/v0.123.0...v0.124.0) (2026-12-25)
 

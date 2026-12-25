@@ -251,6 +251,9 @@ const retained = await ctx.runQuery(journal.readOperationStatus, {
 | `acknowledged`      | Stripe accepted the request and the receipt is kept.             | Observe.                                          |
 | `refused`           | Stripe rejected the request. Nothing was written. See `refusal`. | Fix the cause and ask for a new approval.         |
 
+If a replay of `response_retained` returns `unknown`, the kept answer does not match
+the request. Look in the Stripe Dashboard to resolve it.
+
 Wait until the original action has certainly ended before you act on `prepared` or
 `reserved`. `retained.replay` holds `used`, `opensAtMs` and `closesAtMs`.
 

@@ -72,7 +72,14 @@ async function matchesRetained(
     preparationOf(record),
   );
   const { schedule: attached } = bundle.wireSubscription;
-  // An attached schedule is allowed: the lost request may have created it.
+  // Configure changes only the acknowledged schedule. For attach, any schedule is
+  // allowed: the lost request may have created it.
+  const scheduleId =
+    record.stage === "configure"
+      ? record.configureRecord.attachReceipt.scheduleId
+      : attached === null
+        ? undefined
+        : referenceId(attached, "sub_sched", "subscription_schedule");
   validateOwnedReadMaterial(
     {
       apiVersion: record.apiVersion,
@@ -82,9 +89,7 @@ async function matchesRetained(
       billingCustomer: bundle.wireBillingCustomer,
     },
     prepared,
-    attached === null
-      ? undefined
-      : referenceId(attached, "sub_sched", "subscription_schedule"),
+    scheduleId,
     { subscription: [], item: [] },
     true,
   );

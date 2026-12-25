@@ -153,7 +153,7 @@ live invocation authority. `readOperationStatus` summarizes the retained outcome
 send a retained unknown request once more after a restart. Retain unknown/conflict
 evidence and coordinate reconciliation with the other writers before taking another
 action. An `unknown` result with reason `provider_refused` means that Stripe rejected
-the request with a 400 or 402 answer and wrote nothing.
+the request as invalid or declined it, and wrote nothing.
 
 This API adds no real-Stripe verification claim by itself. Use the PR's current
 sandbox evidence to assess the tested runtime and provider conditions. See

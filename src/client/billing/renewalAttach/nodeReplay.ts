@@ -211,6 +211,8 @@ async function replay(
   if (!sent.response) return uncertain("provider_response_unverified");
   try {
     const { request } = dispatched;
+    // A response that is not this request's must never reach the journal.
+    await receiptOf(record, sent.response);
     await append(attempt, 2, request, responseFields(record, sent.response));
     return acknowledged(
       attempt,

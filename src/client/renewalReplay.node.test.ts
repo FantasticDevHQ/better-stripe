@@ -47,6 +47,20 @@ it("refuses a schedule that is neither the baseline nor this change", async () =
   });
 });
 
+it.each([null, "sub_sched_foreign"])(
+  "refuses configuration once the subscription's schedule is %s",
+  async (schedule) => {
+    await interrupted("configure", LOST, async (h) => {
+      h.f.provider.subscription.schedule = schedule;
+      expect(await h.replay()).toMatchObject({
+        reason: "provider_state_changed",
+      });
+      expect(h.writes()).toHaveLength(1);
+      expect(await h.status()).toMatchObject({ replay: { used: false } });
+    });
+  },
+);
+
 it("retains nothing from a response that belongs to another subscription", async () => {
   await interrupted("attach", LOST, async (h) => {
     h.f.provider.reply = ({ method }: Data) =>
@@ -62,7 +76,11 @@ it("retains nothing from a response that belongs to another subscription", async
       { operationId: h.operationId as never },
     );
     expect(acknowledgement).toBeNull();
-    expect((await h.replay()).status).toBe("unknown");
+    expect(await h.status()).toMatchObject({
+      status: "unknown",
+      replay: { used: true },
+    });
+    expect(await h.replay()).toMatchObject({ reason: "replay_already_used" });
     expect(h.writes()).toHaveLength(2);
   });
 });

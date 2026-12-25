@@ -69,6 +69,21 @@ function ids(record: ObservationRecord) {
     livemode: e.livemode,
   };
 }
+/** Fixed expansions shared by every original Subscription GET. */
+export function subscriptionReadPath(id: string): string {
+  return (
+    "/v1/subscriptions/" +
+    encodeURIComponent(resourceID(id, "sub")) +
+    "?" +
+    String(
+      new URLSearchParams([
+        ["expand[0]", "discounts"],
+        ["expand[1]", "items.data.discounts"],
+        ["expand[2]", "items.data.price"],
+      ]),
+    )
+  );
+}
 function row(
   resource: Exclude<Resource, "invoice" | "invoice_lines">,
   id: string,
@@ -76,28 +91,19 @@ function row(
 ): ObservationReadRow {
   const segments = {
     schedule: "subscription_schedules",
-    subscription: "subscriptions",
     price: "prices",
     customer: "customers",
     coupon: "coupons",
   };
-  const query =
-    resource === "subscription"
-      ? "?" +
-        String(
-          new URLSearchParams([
-            ["expand[0]", "discounts"],
-            ["expand[1]", "items.data.discounts"],
-            ["expand[2]", "items.data.price"],
-          ]),
-        )
-      : "";
   return Object.freeze({
     resource,
     id,
     ordinal,
     method: "GET",
-    path: "/v1/" + segments[resource] + "/" + encodeURIComponent(id) + query,
+    path:
+      resource === "subscription"
+        ? subscriptionReadPath(id)
+        : "/v1/" + segments[resource] + "/" + encodeURIComponent(id),
     body: undefined,
     options: Object.freeze({ apiVersion: API, maxNetworkRetries: 0 }),
   });

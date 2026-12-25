@@ -1,3 +1,8 @@
+import { nodeObservationExecutor } from "./renewalObservationRuntime.js";
+import type {
+  ObserveRenewalPriceReplacementOptions,
+  ReadRenewalWitnessOptions,
+} from "./renewalObservationTypes.js";
 import { invokeNodeConfiguration } from "./renewalConfigurationRuntime.js";
 import type { ConfigureRenewalScheduleOptions } from "./renewalConfigurationTypes.js";
 import { PaymentSourceClient } from "./paymentSource/client.js";
@@ -29,6 +34,25 @@ export abstract class RenewalContextClient extends PaymentSourceClient {
     options: ConfigureRenewalScheduleOptions,
   ) {
     return invokeNodeConfiguration(this, ctx, options);
+  }
+
+  /**
+   * Read-only provider state of one replacement: `none`, `attached_incomplete`,
+   * `pending` or `effective`. Import BetterStripe from the Node entrypoint.
+   */
+  async observeRenewalPriceReplacement(
+    ctx: RenewalAttachmentActionCtx,
+    options: ObserveRenewalPriceReplacementOptions,
+  ) {
+    return nodeObservationExecutor().observe(this, ctx, options);
+  }
+
+  /** Retained evidence of a past effective observation. Makes no provider call. */
+  async readRenewalWitness(
+    ctx: RenewalAttachmentActionCtx,
+    options: ReadRenewalWitnessOptions,
+  ) {
+    return nodeObservationExecutor().readWitness(this, ctx, options);
   }
 
   /** Context only. Hosts authorize exact selectors; no attachment occurs. */

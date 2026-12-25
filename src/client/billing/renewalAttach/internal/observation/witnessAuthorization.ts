@@ -15,10 +15,12 @@ import {
   readMaintainedRootComponent,
   readCheckedJournalActionRPC,
 } from "../producer/classOwnedActionRoot.js";
+import { isNodeObservationProfile } from "../operations/nodeObservationProfile.js";
 import { invoiceProfileGuard } from "./invoiceAuthorization.js";
 import { closed, freeze } from "../c10/ownData.js";
 import { matchConfigureDATA } from "../producer/configureJournalData.js";
 import {
+  refusing,
   captureReaderQueryDATA,
   readerText as text,
 } from "./readerAuthorization.js";
@@ -44,19 +46,22 @@ export function witnessProfileGuard(
       : COMPILED_WITNESS_READ_ENTRIES;
   need(!types.isProxy(profile));
   closed(profile, ["freshProfile", "invoiceProfile", "authorizationQuery"]);
-  need(Object.isFrozen(profile) && entries.includes(profile));
+  need(Object.isFrozen(profile));
   const fresh = profile.freshProfile;
-  need(
-    COMPILED_FRESH_OBSERVATION_ENTRIES.includes(fresh) &&
-      COMPILED_OBSERVATION_HISTORY_ENTRIES.includes(fresh.historyEntry),
-  );
-  need(
-    entries.filter(
-      (entry) =>
-        entry.freshProfile.historyEntry.component ===
-        fresh.historyEntry.component,
-    ).length === 1,
-  );
+  if (!isNodeObservationProfile(profile)) {
+    need(entries.includes(profile));
+    need(
+      COMPILED_FRESH_OBSERVATION_ENTRIES.includes(fresh) &&
+        COMPILED_OBSERVATION_HISTORY_ENTRIES.includes(fresh.historyEntry),
+    );
+    need(
+      entries.filter(
+        (entry) =>
+          entry.freshProfile.historyEntry.component ===
+          fresh.historyEntry.component,
+      ).length === 1,
+    );
+  }
   if (profile.invoiceProfile !== null) {
     invoiceProfileGuard(profile.invoiceProfile);
     need(profile.invoiceProfile.freshProfile === fresh);
@@ -186,54 +191,61 @@ export function createWitnessAuthorization(
         () => rpc.runQuery.call(rpc.receiver, query, args),
         guard,
       );
-      const reply = captureReaderQueryDATA(raw);
-      need(new TextEncoder().encode(JSON.stringify(reply)).length <= 8192);
-      const data = closed(reply, [
-        "capability",
-        "scope",
-        "tokenIdentifier",
-        "authorizationId",
-        "authorizationRevision",
-        "expiresAtMs",
-        ...(mode === "read" ? ["witnessRowId", "payloadBinding"] : []),
-      ]);
-      const scope = checkedScope(data.scope);
-      need(
-        data.capability === args.capability &&
-          data.tokenIdentifier === base.tokenIdentifier,
-      );
-      matchConfigureDATA(scope.identity, identity);
-      if (expectedScope) matchConfigureDATA(scope, expectedScope);
-      text(data.authorizationId);
-      need(
-        typeof data.authorizationRevision === "number" &&
-          Number.isSafeInteger(data.authorizationRevision) &&
-          data.authorizationRevision > 0,
-      );
-      need(
-        typeof data.expiresAtMs === "number" &&
-          Number.isSafeInteger(data.expiresAtMs) &&
-          data.expiresAtMs > state.check().wallMs,
-      );
-      if (mode === "read") {
-        text(data.witnessRowId);
+      const granted = refusing("not_authorized", () => {
+        const reply = captureReaderQueryDATA(raw);
+        need(new TextEncoder().encode(JSON.stringify(reply)).length <= 8192);
+        const data = closed(reply, [
+          "capability",
+          "scope",
+          "tokenIdentifier",
+          "authorizationId",
+          "authorizationRevision",
+          "expiresAtMs",
+          ...(mode === "read" ? ["witnessRowId", "payloadBinding"] : []),
+        ]);
+        const scope = checkedScope(data.scope);
         need(
-          /^renewal-witness:v1:sha256:[0-9a-f]{64}$/.test(
-            text(data.payloadBinding),
-          ),
+          data.capability === args.capability &&
+            data.tokenIdentifier === base.tokenIdentifier,
         );
-      }
-      if (grant) matchConfigureDATA(data, grant);
-      else {
-        grant = freeze(data);
-        expiry = data.expiresAtMs;
-      }
-      guard();
-      return freeze({
-        scope,
-        witnessRowId: mode === "read" ? text(data.witnessRowId) : null,
-        payloadBinding: mode === "read" ? text(data.payloadBinding) : null,
+        matchConfigureDATA(scope.identity, identity);
+        if (expectedScope) matchConfigureDATA(scope, expectedScope);
+        text(data.authorizationId);
+        need(
+          typeof data.authorizationRevision === "number" &&
+            Number.isSafeInteger(data.authorizationRevision) &&
+            data.authorizationRevision > 0,
+        );
+        need(
+          typeof data.expiresAtMs === "number" &&
+            Number.isSafeInteger(data.expiresAtMs) &&
+            data.expiresAtMs > state.check().wallMs,
+        );
+        if (mode === "read") {
+          text(data.witnessRowId);
+          need(
+            /^renewal-witness:v1:sha256:[0-9a-f]{64}$/.test(
+              text(data.payloadBinding),
+            ),
+          );
+        }
+        const initial = grant;
+        if (initial)
+          refusing("authorization_changed", () =>
+            matchConfigureDATA(data, initial),
+          );
+        else {
+          grant = freeze(data);
+          expiry = data.expiresAtMs;
+        }
+        return freeze({
+          scope,
+          witnessRowId: mode === "read" ? text(data.witnessRowId) : null,
+          payloadBinding: mode === "read" ? text(data.payloadBinding) : null,
+        });
       });
+      guard();
+      return granted;
     },
   });
 }

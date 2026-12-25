@@ -1,5 +1,9 @@
 # Private renewal invoice acquisition
 
+The public [`observeRenewalPriceReplacement`](./client-api.md#observe-a-renewal-price-replacement)
+method reaches this code through a separate, source-bound profile. The empty
+production lists described here still apply to every other caller.
+
 The private invoice observer extends fresh renewal evidence with a separately
 authorized invoice pair. It has no public SDK export. Both production profiles
 remain empty; implementing the private path does not activate provider access.

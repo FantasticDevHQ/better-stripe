@@ -1,5 +1,9 @@
 # Immutable renewal witness protocol
 
+The public [`observeRenewalPriceReplacement`](./client-api.md#observe-a-renewal-price-replacement)
+method reaches this code through a separate, source-bound profile. The empty
+production lists described here still apply to every other caller.
+
 This component protocol stores complete unsigned renewal snapshot DATA. Its
 trusted host component routes retain and read immutable witnesses through strict
 argument and return validators. Host authentication and authorization must precede

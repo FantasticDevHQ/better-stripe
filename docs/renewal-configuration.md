@@ -10,9 +10,10 @@ The configured price starts at the provider-verified existing paid period end.
 The current phase keeps its paid price, quantity, dates and supported settings.
 The method makes at most one schedule-update POST and never attaches implicitly.
 The result `configure_acknowledged` means the provider response and receipt were
-retained. It does not claim a pending or effective replacement. Provider
-observation, successor correlation, restart recovery and explicit replay are
-separate capabilities. Dojo owns consent, membership, tier direction, access and
+retained. It does not claim a pending or effective replacement. Use
+[`observeRenewalPriceReplacement`](./client-api.md#observe-a-renewal-price-replacement)
+to read that state from Stripe. Restart recovery and explicit replay are separate
+capabilities. Dojo owns consent, membership, tier direction, access and
 entitlements.
 
 ## Prepare and retain the configure identity

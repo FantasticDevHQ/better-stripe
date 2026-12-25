@@ -10,7 +10,7 @@ export type InvoiceAuthorizationArgs = {
   capability: "renewal_invoice_evidence_v1";
   componentScope: string;
   parentOperationId: string;
-  operationId: string;
+  operationId: string | null;
   providerScope: {
     mode: "platform";
     stripeAccount: null;

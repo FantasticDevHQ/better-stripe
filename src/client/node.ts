@@ -6,3 +6,6 @@ export * from "./index.js";
 import { bindNodeConfigurationExecutor } from "./renewalConfigurationRuntime.js";
 import { configureRenewalSchedule } from "./billing/renewalAttach/nodeConfiguration.js";
 bindNodeConfigurationExecutor(configureRenewalSchedule);
+import { bindNodeObservationExecutor } from "./renewalObservationRuntime.js";
+import { nodeObservation } from "./billing/renewalAttach/nodeObservation.js";
+bindNodeObservationExecutor(nodeObservation);

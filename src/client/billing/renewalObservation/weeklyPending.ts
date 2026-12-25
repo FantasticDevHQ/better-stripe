@@ -1,5 +1,15 @@
 import { object, get, array, need, type O } from "./common.js";
-function noReset(sub: O) {
+export type FuturePeriod = {
+  desired: O;
+  originalSub: O;
+  sub: O;
+  expected: O;
+  target: O;
+  targetPhase: O;
+  schedule: O;
+  phases: unknown[];
+};
+export function noReset(sub: O) {
   return (
     sub.billing_cycle_anchor_config === null &&
     sub.trial_start === null &&
@@ -21,16 +31,7 @@ function noReset(sub: O) {
   );
 }
 /** Narrow UTC-week inference. Never takes an expected end or caller evidence. */
-export function weeklyPending(state: {
-  desired: O;
-  originalSub: O;
-  sub: O;
-  expected: O;
-  target: O;
-  targetPhase: O;
-  schedule: O;
-  phases: unknown[];
-}) {
+export function weeklyPending(state: FuturePeriod) {
   const profile = get(state.desired, "profile"),
     target = get(state.target, "recurring");
   if (

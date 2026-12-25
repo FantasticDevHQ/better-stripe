@@ -5,6 +5,11 @@ export const operationFields = {
   parentOperationId: v.string(),
   operationId: v.string(),
 };
+/** Observation starts before a configuration operation exists. */
+export const observationFields = {
+  ...operationFields,
+  operationId: v.union(v.string(), v.null()),
+};
 export const baseProviderFields = {
   mode: v.literal("platform"),
   stripeAccount: v.null(),
@@ -17,6 +22,11 @@ export const providerScope = v.object({
   ...baseProviderFields,
   customerId: v.string(),
 });
+/** The schedule is null until an attachment receipt is retained. */
+export const observedProviderFields = {
+  ...baseProviderFields,
+  scheduleId: v.union(v.string(), v.null()),
+};
 export const metadataFields = {
   authorizationId: v.string(),
   authorizationRevision: v.number(),
@@ -27,14 +37,14 @@ export const storedPermission = v.object({
   revoked: v.boolean(),
 });
 export const observationSnapshot = v.object({
-  ...operationFields,
-  providerScope: v.object(baseProviderFields),
+  ...observationFields,
+  providerScope: v.object(observedProviderFields),
   tokenIdentifier: v.string(),
   ...metadataFields,
 });
 export const invoiceFields = {
   capability: v.literal("renewal_invoice_evidence_v1"),
-  ...operationFields,
+  ...observationFields,
   providerScope,
   originalInvoiceId: v.string(),
   currentInvoiceId: v.string(),

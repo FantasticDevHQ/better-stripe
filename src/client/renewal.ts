@@ -55,3 +55,5 @@ export type {
   ConfigureRenewalScheduleResult,
   RenewalConfigurationAuthorization,
 } from "./renewalConfigurationTypes.js";
+
+export type * from "./renewalObservationTypes.js";

@@ -16,12 +16,12 @@ provider or implement a consent flow.
 All four functions are internal queries in
 `example/convex/renewalAuthorization/queries.ts`:
 
-| Query           | Permission and exact scope                                                                                                                             |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `observe`       | Installation, attachment and configure operation IDs, plus the server-owned platform/account/mode, customer-account, subscription and schedule scope.  |
-| `invoices`      | An independent invoice permission for the same operations, complete provider scope including Customer ID, and the exact original/current invoice pair. |
-| `retainWitness` | An independent retention permission for the complete witness identity, provider scope, configure request binding, observed item and native period.     |
-| `readWitness`   | An independent read permission for that immutable scope and the exact stored witness row and payload digest.                                           |
+| Query           | Permission and exact scope                                                                                                                                     |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `observe`       | Installation, attachment and optional configure operation IDs, plus the server-owned platform/account/mode, customer-account, subscription and schedule scope. |
+| `invoices`      | An independent invoice permission for the same operations, complete provider scope including Customer ID, and the exact original/current invoice pair.         |
+| `retainWitness` | An independent retention permission for the complete witness identity, provider scope, configure request binding, observed item and native period.             |
+| `readWitness`   | An independent read permission for that immutable scope and the exact stored witness row and payload digest.                                                   |
 
 The query arguments contain operation/resource selectors, never a caller-chosen
 user ID or authorization snapshot. The authenticated subject is resolved by the
@@ -68,7 +68,10 @@ acknowledgement. They verify separate retention/read permission and full stored
 witness identity. Provider responses and grant issuance in these tests are
 controlled fixtures.
 
-Production SDK profiles remain empty. Ordinary tests establish neither serving
+The internal compiled profiles remain empty. These queries also match the grants that
+[public renewal observation](./client-api.md#observe-a-renewal-price-replacement)
+expects, including a null configure operation or schedule before those exist.
+Ordinary tests establish neither serving
 deployment compatibility nor provider qualification, payment, entitlement,
 public delivery or Dojo adoption. Native/backend and provider testing require
 their separately approved windows and use this same example app.

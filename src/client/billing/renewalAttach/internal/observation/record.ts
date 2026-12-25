@@ -132,7 +132,7 @@ function controls(value: unknown, path: string) {
         "firstDispatchedAt",
         "configureKey",
       ],
-      ["billingCustomer"],
+      ["billingCustomer", "executionProfile"],
     );
   if (
     path === "/record/configuration/preparation" ||

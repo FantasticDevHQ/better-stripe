@@ -11,8 +11,10 @@ import {
   readCheckedJournalActionRPC,
 } from "../producer/classOwnedActionRoot.js";
 import { readObservationInvocation } from "./invocation.js";
+import { isNodeObservationProfile } from "../operations/nodeObservationProfile.js";
 import { closed, freeze } from "../c10/ownData.js";
 import {
+  refusing,
   captureReaderQueryDATA,
   readerNeed as need,
   readerText as text,
@@ -25,9 +27,10 @@ export function invoiceProfileGuard(profile: InvoiceObservationProfile) {
   closed(profile, ["freshProfile", "readProfile", "authorizationQuery"]);
   need(
     Object.isFrozen(profile) &&
-      profile.readProfile === "endive-pinned-invoices-fence-7-v1" &&
-      COMPILED_INVOICE_OBSERVATION_ENTRIES.includes(profile),
+      profile.readProfile === "endive-pinned-invoices-fence-7-v1",
   );
+  if (isNodeObservationProfile(profile)) return;
+  need(COMPILED_INVOICE_OBSERVATION_ENTRIES.includes(profile));
   need(
     COMPILED_INVOICE_OBSERVATION_ENTRIES.filter(
       (p) => p.freshProfile === profile.freshProfile,
@@ -68,7 +71,11 @@ export function createInvoiceAuthorization(
     componentScope: base.componentScope,
     parentOperationId: base.parentOperationId,
     operationId: base.operationId,
-    providerScope: { ...base.providerScope, customerId: pins.customerId },
+    providerScope: {
+      ...base.providerScope,
+      scheduleId: captured.history.attachmentReceipt.scheduleId,
+      customerId: pins.customerId,
+    },
     originalInvoiceId: pins.originalInvoiceId,
     currentInvoiceId: pins.currentInvoiceId,
   });
@@ -96,49 +103,55 @@ export function createInvoiceAuthorization(
         () => rpc.runQuery.call(rpc.receiver, query, args),
         guard,
       );
-      const reply = captureReaderQueryDATA(raw);
-      const data = closed(reply, [
-        "capability",
-        "componentScope",
-        "parentOperationId",
-        "operationId",
-        "providerScope",
-        "originalInvoiceId",
-        "currentInvoiceId",
-        "tokenIdentifier",
-        "authorizationId",
-        "authorizationRevision",
-        "expiresAtMs",
-      ]);
-      matchConfigureDATA(
-        {
-          capability: data.capability,
-          componentScope: data.componentScope,
-          parentOperationId: data.parentOperationId,
-          operationId: data.operationId,
-          providerScope: data.providerScope,
-          originalInvoiceId: data.originalInvoiceId,
-          currentInvoiceId: data.currentInvoiceId,
-        },
-        args,
-      );
-      need(data.tokenIdentifier === base.tokenIdentifier);
-      text(data.authorizationId);
-      need(
-        typeof data.authorizationRevision === "number" &&
-          Number.isSafeInteger(data.authorizationRevision) &&
-          data.authorizationRevision > 0,
-      );
-      need(
-        typeof data.expiresAtMs === "number" &&
-          Number.isSafeInteger(data.expiresAtMs) &&
-          data.expiresAtMs > state.check().wallMs,
-      );
-      if (grant) matchConfigureDATA(reply, grant);
-      else {
-        grant = data;
-        expiresAt = data.expiresAtMs;
-      }
+      refusing("not_authorized", () => {
+        const reply = captureReaderQueryDATA(raw);
+        const data = closed(reply, [
+          "capability",
+          "componentScope",
+          "parentOperationId",
+          "operationId",
+          "providerScope",
+          "originalInvoiceId",
+          "currentInvoiceId",
+          "tokenIdentifier",
+          "authorizationId",
+          "authorizationRevision",
+          "expiresAtMs",
+        ]);
+        matchConfigureDATA(
+          {
+            capability: data.capability,
+            componentScope: data.componentScope,
+            parentOperationId: data.parentOperationId,
+            operationId: data.operationId,
+            providerScope: data.providerScope,
+            originalInvoiceId: data.originalInvoiceId,
+            currentInvoiceId: data.currentInvoiceId,
+          },
+          args,
+        );
+        need(data.tokenIdentifier === base.tokenIdentifier);
+        text(data.authorizationId);
+        need(
+          typeof data.authorizationRevision === "number" &&
+            Number.isSafeInteger(data.authorizationRevision) &&
+            data.authorizationRevision > 0,
+        );
+        need(
+          typeof data.expiresAtMs === "number" &&
+            Number.isSafeInteger(data.expiresAtMs) &&
+            data.expiresAtMs > state.check().wallMs,
+        );
+        const initial = grant;
+        if (initial)
+          refusing("authorization_changed", () =>
+            matchConfigureDATA(reply, initial),
+          );
+        else {
+          grant = data;
+          expiresAt = data.expiresAtMs;
+        }
+      });
       guard();
     },
   });

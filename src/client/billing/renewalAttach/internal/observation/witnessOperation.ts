@@ -190,6 +190,11 @@ export function createWitnessOperation(
       );
       return { identity: stored.identity, material };
     },
+    /** A witness without invoice evidence never supported an effective result. */
+    hasInvoiceContext() {
+      need(mode === "read" && stored);
+      return stored.payload.invoiceContext !== null;
+    },
     descriptor() {
       need(mode === "read" && descriptor);
       guard();

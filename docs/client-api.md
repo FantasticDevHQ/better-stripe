@@ -1034,7 +1034,8 @@ Prepare its caller-owned identity with `prepareRenewalConfigurationOperation`.
 It requires the same live SDK instance/action and original deadline as a successful
 attachment, configures the exact retained schedule with at most one provider POST,
 and retains the configure ACK bound to that attachment. `configure_acknowledged`
-is an owned response acknowledgement, without a pending/effective claim.
+is an owned response acknowledgement, without a pending/effective claim. Use
+[`observeRenewalPriceReplacement`](#observe-a-renewal-price-replacement) for that.
 
 The initial platform test-mode Endive profile excludes flexible billing,
 calendar-edge anchors, changed cadence/currency, discounts, active trials,
@@ -1046,3 +1047,134 @@ and inheritance checks. See [configuration and detailed limits](./renewal-config
 for host authorization, identity retention, supported inactive defaults, journal
 readback and unknown/timeout rules. Restart recovery and replay are outside this
 public API.
+
+### Observe a renewal price replacement
+
+`BetterStripe` from `@fantastic.dev/better-stripe/node` exposes
+`observeRenewalPriceReplacement(ctx, options)`. Call it from a Convex Node action
+to read what Stripe currently confirms about one replacement. It only sends GET
+requests, never retries them, and works from any action or SDK instance at any time
+after the attachment operation is stored.
+
+```ts
+const observed = await betterStripe.observeRenewalPriceReplacement(ctx, {
+  attachmentOperationId,
+  configurationOperationId, // As soon as a configuration operation exists.
+  componentScope: "primary", // Your stable name for this component installation.
+  observationQuery: internal.renewalAuthorization.observe,
+  invoiceQuery: internal.renewalAuthorization.invoices,
+});
+if (observed.status === "effective") {
+  // Apply your own membership policy. The SDK has changed nothing.
+}
+```
+
+| `status`              | What Stripe confirmed                                                                                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `none`                | No attachment receipt is retained, and the original subscription is active, has no schedule and still bills the original item, price and paid period.                                       |
+| `attached_incomplete` | The acknowledged schedule still has only the current paid phase. No target price is configured.                                                                                             |
+| `pending`             | The original price is still current, and the acknowledged target phase starts at the paid period end.                                                                                       |
+| `effective`           | The target phase is current, one subscription item bills the target price for exactly that period, every retained setting matches, and the renewal invoice belongs to that item and period. |
+| `unknown`             | Stripe's data does not prove one of the states above. See `reason`.                                                                                                                         |
+| `conflict`            | Stripe's data contradicts the retained operation, for example a changed setting, phase or customer.                                                                                         |
+| `refused`             | Your host or the supported profile did not allow the read.                                                                                                                                  |
+
+The first four states include `originalPriceId`, `targetPriceId`,
+`effectivePeriodBoundary` (Unix seconds, the paid period end where the target price
+starts), `subscriptionId`, `scheduleId` and `observedAt`. `effective` adds
+`observedItemId` and `nativePeriod`; Stripe can give the renewed item a new ID.
+
+The clock never selects a state. After the boundary passes, the result stays
+`pending` while Stripe still reports the original phase and item. `effective`
+does not mean the invoice is paid, and the read never changes membership, access or
+entitlements in your app.
+
+`none` is not permission to attach again. If an attachment ended in `unknown` or
+`timeout`, keep that operation and investigate it. A schedule without a retained
+receipt returns `unknown` with `unacknowledged_schedule` and is never adopted.
+
+#### Unknown, conflict and refused
+
+`unknown` and `conflict` carry a `reason`, the raw `scheduleStatus` when it was
+read, and safe `diagnostics` for a failed Stripe request. Common `unknown` reasons:
+
+- `provider_read_failed`: a Stripe request failed. Observe again later.
+- `schedule_canceled`, `schedule_released`, `schedule_completed`: the schedule has
+  ended. Its status alone does not prove which price took effect.
+- `subscription_not_active`, `original_period_changed`: without an attachment
+  receipt, the subscription is not `active` or has left the original paid period.
+- `renewal_invoice_not_correlated`: the target price is current, but its renewal
+  invoice is not proven yet.
+- `terminal_completion_unproven`, `incomplete_material`: a required fact is missing
+  or outside the supported profile. A lost configure response also ends here while
+  the replacement is pending, because Stripe's calculated target end was never
+  acknowledged.
+- `observation_deadline_exceeded`: the read exceeded its 30-second limit.
+- `observation_unavailable`: the read could not be completed. Check the stored
+  operations and your host queries.
+
+`refused` reasons are `test_mode_key_required`, `not_authorized`,
+`authorization_changed`, `authorization_scope_mismatch`, `operation_not_found` and
+`unsupported_execution_profile`.
+
+Always pass `configurationOperationId` once that operation exists. Without it, an
+already configured schedule is reported as `unknown` or `conflict`, not `pending`.
+
+#### Authorize each read
+
+The action needs an authenticated identity. The SDK calls your query before the
+first Stripe request and again between requests. The query receives
+`componentScope`, `parentOperationId` (the attachment operation) and `operationId`
+(the configuration operation, or `null`). Authenticate with `ctx.auth`, check your
+own policy, and return `null` to refuse, or the same three fields plus:
+
+- `tokenIdentifier` of the calling identity;
+- `authorizationId`, a positive integer `authorizationRevision`, and `expiresAtMs`
+  from your stored permission record. All values must stay the same during one read,
+  so do not calculate a sliding expiry;
+- `providerScope`: `mode: "platform"`, `stripeAccount: null`, `livemode`,
+  `customerAccountId`, `subscriptionId` and `scheduleId`. Use `null` for
+  `scheduleId` only while no attachment receipt is retained.
+
+A scope for another customer, subscription or schedule is refused before any Stripe
+request. A revision that changes during the read is refused before the next one.
+`invoiceQuery` is a separate permission, asked only when a renewal invoice must be
+read. Its arguments add `capability`, `originalInvoiceId`, `currentInvoiceId` and a
+`providerScope` with `customerId`; return them with the same grant fields.
+
+#### Retain and read back an effective observation
+
+Pass `retainWitness: { witnessId, retentionQuery }` to store the complete evidence
+when, and only when, the result is `effective`. The result then has a `witness`
+with status `retained`, `not_retained` or `conflict`. Retention also needs a
+configuration operation that was attempted. Save the retained `scope`,
+`witnessRowId` and `payloadBinding` in your app; your read query returns them later.
+
+```ts
+const past = await betterStripe.readRenewalWitness(ctx, {
+  attachmentOperationId,
+  configurationOperationId,
+  componentScope: "primary",
+  witnessId,
+  observationQuery: internal.renewalAuthorization.observe,
+  witnessQuery: internal.renewalAuthorization.readWitness,
+});
+```
+
+This makes no Stripe request. `retained` returns the stored identities, period and
+original `observedAt` with `observedStatus: "effective"`. It describes that past
+moment, not the current subscription, and still reads back after the subscription
+changes or ends. Retention and reading are separate permissions: their queries
+receive `{ capability, scope }` and `{ capability, identity }`, and return the grant
+fields with that scope. The read grant also returns `witnessRowId` and
+`payloadBinding`. The [example host queries](./renewal-example-authorization.md)
+show all four permissions.
+
+#### Supported profile
+
+Observation covers the replacements that attachment and configuration support:
+platform test mode, API version `2026-09-30.endive`, classic billing, an unchanged
+cadence, no discounts and month or year anchors on day 1 to 28. For `pending`, and
+for `effective` once a configure response is retained, the boundary must be on the
+billing anchor's cycle and the acknowledged target end exactly one billing period
+later in UTC. Otherwise the result is `unknown`. Reads are sequential, so another writer can change Stripe between them.

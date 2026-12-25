@@ -28,11 +28,10 @@
 
 ## [0.123.0](https://github.com/FantasticDevHQ/better-stripe/compare/v0.122.5...v0.123.0) (2026-12-25)
 
-
 ### Features
 
-* **checkout:** BTS-386 support several line items in payment checkout ([#535](https://github.com/FantasticDevHQ/better-stripe/issues/535)) ([6a0dab9](https://github.com/FantasticDevHQ/better-stripe/commit/6a0dab9d1ca46a764bff70b97b18510e8f8ed2d7))
-* **checkout:** support several line items in payment checkout ([6a0dab9](https://github.com/FantasticDevHQ/better-stripe/commit/6a0dab9d1ca46a764bff70b97b18510e8f8ed2d7))
+- **checkout:** support several line items in payment checkout ([#535](https://github.com/FantasticDevHQ/better-stripe/issues/535)) ([6a0dab9](https://github.com/FantasticDevHQ/better-stripe/commit/6a0dab9d1ca46a764bff70b97b18510e8f8ed2d7))
+- **checkout:** support several line items in payment checkout ([6a0dab9](https://github.com/FantasticDevHQ/better-stripe/commit/6a0dab9d1ca46a764bff70b97b18510e8f8ed2d7))
 
 ## [0.122.5](https://github.com/FantasticDevHQ/better-stripe/compare/v0.122.4...v0.122.5) (2026-12-25)
 

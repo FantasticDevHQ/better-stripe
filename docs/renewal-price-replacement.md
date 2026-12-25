@@ -39,9 +39,7 @@ change may happen:
   subscription or price ID from the browser as proof of ownership.
 - **Policy and consent.** Decide which price is allowed, show both prices and the
   date, and store what the customer approved. Give each approval its own ID and a
-  positive integer revision. Do not use a plain UUID as the ID: about 1 in 50 has 13
-  digits in a row, ignoring hyphens, and the SDK refuses those as possible card
-  numbers before it writes anything.
+  positive integer revision. A plain UUID works.
 - **Durable identity.** Save the prepared operation and your reference to it in one
   mutation, before calling the SDK. Keep the operation IDs and Stripe idempotency
   keys. Never generate new ones to get past an unknown result.
@@ -249,7 +247,8 @@ setting is dropped silently.
   `application_fee_percent`, not even zero.
 - No identifiers or text that look like a secret or a payment card number, such as
   13 digits in a row, even with hyphens or spaces between them. The SDK refuses to
-  store them. This applies to your own IDs and idempotency keys too.
+  store them. This applies to your own IDs and idempotency keys too, except that
+  digits inside a standard hyphenated UUID do not count as a card number.
 
 Also not supported: changing the price immediately, changing quantity or cadence,
 changing or cancelling a scheduled change, and releasing a schedule.

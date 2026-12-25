@@ -12,6 +12,11 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { api } from "../../../convex/_generated/api";
 
 const STORAGE_KEY = "betterstripe-renewal-token";
+let client: ConvexReactClient | undefined;
+/** One extra client per tab, so this identity never mixes with the demo personas. */
+const renewalClient = () =>
+  (client ??= new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string));
+
 /** The signed-in link carries the token in the fragment, which is never sent. */
 function readToken() {
   const token = new URLSearchParams(location.hash.slice(1)).get("token");
@@ -28,10 +33,6 @@ function readToken() {
 
 export function RenewalChangeDemo() {
   const [token] = useState(readToken);
-  // A separate client, so this identity never mixes with the demo personas.
-  const [client] = useState(
-    () => new ConvexReactClient(import.meta.env.VITE_CONVEX_URL as string),
-  );
   const useAuth = useCallback(
     () => ({
       isLoading: false,
@@ -49,7 +50,7 @@ export function RenewalChangeDemo() {
           new one.
         </p>
       </div>
-      <ConvexProviderWithAuth client={client} useAuth={useAuth}>
+      <ConvexProviderWithAuth client={renewalClient()} useAuth={useAuth}>
         <SignedInRenewals />
       </ConvexProviderWithAuth>
     </div>

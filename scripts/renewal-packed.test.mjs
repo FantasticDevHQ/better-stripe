@@ -55,7 +55,7 @@ it("imports the renewal methods from the packed /node entry with a typed app con
         "--input-type=module",
         "--eval",
         `const node = await import("@fantastic.dev/better-stripe/node");
-        const methods = ["attachRenewalSchedule", "configureRenewalSchedule", "observeRenewalPriceReplacement", "readRenewalWitness"];
+        const methods = ["readRenewalPriceReplacementContext", "attachRenewalSchedule", "configureRenewalSchedule", "observeRenewalPriceReplacement", "readRenewalWitness"];
         console.log(JSON.stringify({
           from: import.meta.resolve("@fantastic.dev/better-stripe/node"),
           types: [
@@ -69,7 +69,7 @@ it("imports the renewal methods from the packed /node entry with a typed app con
     );
     const { from, types } = JSON.parse(output);
     expect(from).toContain("better-stripe-renewal-consumer-");
-    expect(types).toEqual(Array(6).fill("function"));
+    expect(types).toEqual(Array(7).fill("function"));
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

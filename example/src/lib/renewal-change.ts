@@ -105,7 +105,7 @@ export function describeRenewal(change: RenewalChange): RenewalState {
       );
   }
   if (attachment?.outcome) return state("Unknown", investigate, "problem");
-  if (change.refusal)
+  if (change.refusal && !attachment)
     return state("Refused", unchanged, "problem", { mayReview: true });
   if (change.schedulingStartedAt !== null)
     return state(

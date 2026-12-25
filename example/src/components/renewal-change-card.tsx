@@ -169,7 +169,7 @@ export function RenewalChangeCard({ change }: { change: RenewalChange }) {
               </Button>
             )}
             {/* Stays available while scheduling: it stops steps not yet started. */}
-            {approved && !finished && (
+            {approved && !finished && !change.refusal && (
               <Button
                 variant="outline"
                 disabled={isWithdrawing}

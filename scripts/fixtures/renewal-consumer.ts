@@ -26,11 +26,13 @@ type AppActionCtx = GenericActionCtx<
 export async function renew(
   stripe: BetterStripe,
   ctx: AppActionCtx,
+  terms: Parameters<BetterStripe["readRenewalPriceReplacementContext"]>[1],
   attach: AttachRenewalScheduleOptions,
   configure: ConfigureRenewalScheduleOptions,
   observe: ObserveRenewalPriceReplacementOptions,
   witness: ReadRenewalWitnessOptions,
 ) {
+  await stripe.readRenewalPriceReplacementContext(ctx, terms);
   const attached = await stripe.attachRenewalSchedule(ctx, attach);
   const configured = await stripe.configureRenewalSchedule(ctx, configure);
   const observed = await stripe.observeRenewalPriceReplacement(ctx, observe);

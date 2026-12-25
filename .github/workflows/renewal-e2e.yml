@@ -4,6 +4,7 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "example/convex/renewalChange/**"
+      - "example/convex/renewalAuthorization/**"
       - "example/convex/auth.config.ts"
       - "example/e2e/customer/renewal-change.spec.ts"
       - "example/scripts/renewal-*.ts"
@@ -11,6 +12,8 @@ on:
       - "example/src/lib/renewal-change.ts"
       - "example/src/pages/demo/renewal.tsx"
       - "example/test-fixtures/**"
+      - "src/client/node.ts"
+      - "src/client/renewal*.ts"
       - "src/client/billing/renewal*/**"
       - "src/component/renewalOperations/**"
       - ".github/workflows/renewal-e2e.yml"

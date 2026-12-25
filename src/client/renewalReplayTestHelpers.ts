@@ -87,7 +87,7 @@ export async function interrupted(
       const original =
         stage === "configure"
           ? await f.client.configureRenewalSchedule(f.ctx, options as never)
-          : await f.client.attachRenewalSchedule(f.ctx, options);
+          : await f.client.attachRenewalSchedule(f.ctx, f.options);
       f.provider.reply = null;
       f.provider.live = true;
       f.provider.schedule ??= structuredClone(f.provider.attached);

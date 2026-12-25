@@ -26,7 +26,7 @@ seller account section selection pushes history.
 | Seller                       | `/seller`, `/seller/sales`, `/seller/plan`, `/seller/payouts`, `/seller/disputes`, `/seller/refunds`, `/seller/products`, `/seller/account`, `/demo/subscribe`, `/demo/store-earnings` |
 | Affiliate                    | `/affiliate`, `/affiliate/sales`, `/affiliate/links`, `/affiliate/payouts`                                                                                                             |
 | Admin                        | `/admin`, `/admin/store-plans`, `/admin/products`, `/admin/subscriptions`, `/admin/webhooks`, `/admin/affiliate-recovery`, `/admin/testing`, `/admin/setup`                            |
-| Shared demos                 | `/demo/affiliate-recovery`, `/demo/metered-usage`, `/demo/allocation`                                                                                                                  |
+| Shared demos                 | `/demo/affiliate-recovery`, `/demo/metered-usage`, `/demo/renewal`, `/demo/allocation`                                                                                                 |
 
 `/marketplace/split` replaces itself with `/stores`, preserving search parameters.
 `/demo/destination-charge` does the same for customer/visitor personas.
@@ -79,7 +79,7 @@ redirects to the Stripe settings section. Hosted billing keeps its current-page
 return URL. External Stripe navigation continues to use the existing SDK or
 `window.location` calls; router search state cannot supply an external redirect.
 
-`router-contract.test.tsx` covers all 37 direct routes, four legacy redirects,
+`router-contract.test.tsx` covers all 38 direct routes, four legacy redirects,
 query contracts, role guards and Back/Forward. Existing component tests use real
 TanStack memory history via `src/test/router.tsx`; receipt, checkout and currency
 regressions remain in their owning suites. Run focused tests with one worker and

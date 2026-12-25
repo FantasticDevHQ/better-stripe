@@ -48,4 +48,11 @@ export type AttachRenewalScheduleResult =
       attemptId: string;
       reason: string;
     };
-export type RenewalAttachmentActionCtx = GenericActionCtx<GenericDataModel>;
+/**
+ * Any app's Convex action context. `vectorSearch` is the one member typed by the
+ * app's own data model, so requiring it would reject every typed host context.
+ */
+export type RenewalAttachmentActionCtx = Omit<
+  GenericActionCtx<GenericDataModel>,
+  "vectorSearch"
+>;

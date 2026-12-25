@@ -3,12 +3,8 @@ import {
   readCheckedJournalActionRPC,
   type ClassActionInput,
 } from "./producer/classOwnedActionRoot.js";
-import type {
-  GenericActionCtx,
-  GenericDataModel,
-  FunctionReturnType,
-  FunctionArgs,
-} from "convex/server";
+import type { FunctionReturnType, FunctionArgs } from "convex/server";
+import type { RenewalAttachmentActionCtx } from "../../../renewalAttachmentTypes.js";
 import type { ComponentApi } from "../../../../component/_generated/component.js";
 import { closed, type EventRecord } from "./c10/ownData.js";
 import { renewalSnapshot } from "../../renewalReplacementSnapshot.js";
@@ -59,7 +55,7 @@ const winningCalls = new WeakMap<object, WinningCallState>();
 function callUnbound(): never {
   throw Error("CLASS_JOURNAL_CALL_UNBOUND");
 }
-type ActionContext = GenericActionCtx<GenericDataModel>;
+type ActionContext = RenewalAttachmentActionCtx;
 type LoadedOperation = FunctionReturnType<
   ComponentApi["renewalOperations"]["queries"]["loadAuthorizedOperation"]
 >;

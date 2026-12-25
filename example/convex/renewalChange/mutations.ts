@@ -34,20 +34,31 @@ export const offer = internalMutation({
   },
   returns: v.id("renewalChanges"),
   handler: async (ctx, args) => {
-    const customer = await ctx.db
+    const linked = await ctx.db
       .query("users")
-      .withIndex("by_role", (q) => q.eq("role", "customer"))
-      .first();
-    const userId =
-      customer?._id ??
-      (await ctx.db.insert("users", {
-        name: "Renewal example customer",
-        email: "renewal-customer@example.com",
-        role: "customer",
-      }));
-    await ctx.db.patch("users", userId, {
-      authTokenIdentifier: args.tokenIdentifier,
-    });
+      .withIndex("by_auth_token", (q) =>
+        q.eq("authTokenIdentifier", args.tokenIdentifier),
+      )
+      .unique();
+    let userId = linked?._id;
+    if (!userId) {
+      // Reuse the seeded customer, unless another sign-in already owns it.
+      const customer = await ctx.db
+        .query("users")
+        .withIndex("by_role", (q) => q.eq("role", "customer"))
+        .first();
+      const authTokenIdentifier = args.tokenIdentifier;
+      if (customer && !customer.authTokenIdentifier) {
+        userId = customer._id;
+        await ctx.db.patch("users", userId, { authTokenIdentifier });
+      } else
+        userId = await ctx.db.insert("users", {
+          name: "Renewal example customer",
+          email: "renewal-customer@example.com",
+          role: "customer",
+          authTokenIdentifier,
+        });
+    }
     const existing = await ctx.db
       .query("renewalChanges")
       .withIndex("by_user_and_subscription", (q) =>

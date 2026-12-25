@@ -125,6 +125,11 @@ import type * as recipientPayouts_public_actions from "../recipientPayouts/publi
 import type * as renewalAuthorization_authorization from "../renewalAuthorization/authorization.js";
 import type * as renewalAuthorization_queries from "../renewalAuthorization/queries.js";
 import type * as renewalAuthorization_validators from "../renewalAuthorization/validators.js";
+import type * as renewalChange_actions from "../renewalChange/actions.js";
+import type * as renewalChange_http from "../renewalChange/http.js";
+import type * as renewalChange_mutations from "../renewalChange/mutations.js";
+import type * as renewalChange_policy from "../renewalChange/policy.js";
+import type * as renewalChange_queries from "../renewalChange/queries.js";
 import type * as sandboxFixtures_helpers from "../sandboxFixtures/helpers.js";
 import type * as sandboxFixtures_internal_actions from "../sandboxFixtures/internal/actions.js";
 import type * as sandboxFixtures_plan from "../sandboxFixtures/plan.js";
@@ -347,6 +352,11 @@ const fullApi: ApiFromModules<{
   "renewalAuthorization/authorization": typeof renewalAuthorization_authorization;
   "renewalAuthorization/queries": typeof renewalAuthorization_queries;
   "renewalAuthorization/validators": typeof renewalAuthorization_validators;
+  "renewalChange/actions": typeof renewalChange_actions;
+  "renewalChange/http": typeof renewalChange_http;
+  "renewalChange/mutations": typeof renewalChange_mutations;
+  "renewalChange/policy": typeof renewalChange_policy;
+  "renewalChange/queries": typeof renewalChange_queries;
   "sandboxFixtures/helpers": typeof sandboxFixtures_helpers;
   "sandboxFixtures/internal/actions": typeof sandboxFixtures_internal_actions;
   "sandboxFixtures/plan": typeof sandboxFixtures_plan;

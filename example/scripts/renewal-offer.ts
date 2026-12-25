@@ -29,10 +29,11 @@ if (!subscription || !price || !product || !site) {
 }
 const signIn = createSignIn(site);
 convexEnvSet("RENEWAL_EXAMPLE_JWKS", signIn.jwks);
+const customer = signIn.customer("renewal-customer");
 convexRun("renewalChange/mutations:offer", {
-  tokenIdentifier: signIn.tokenIdentifier,
+  tokenIdentifier: customer.tokenIdentifier,
   subscriptionId: subscription,
   targetPriceId: price,
   targetProductId: product,
 });
-console.log(`${app}/demo/renewal#token=${signIn.token}`);
+console.log(`${app}/demo/renewal#token=${customer.token}`);

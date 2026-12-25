@@ -1,14 +1,25 @@
 name: Worktree toolkit
 on:
+  push:
+    branches: [main]
   pull_request:
+    paths:
+      - "scripts/worktree/**"
+      - "example/convex/**"
+      - "pnpm-lock.yaml"
+      - "package.json"
+      - ".github/workflows/worktree.yml"
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: worktree-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   integration:
     name: Real app backend isolation
-    runs-on: ubicloud-standard-2-ubuntu-2404
-    timeout-minutes: 30
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
     env:
       NODE_OPTIONS: --max-old-space-size=512
     steps:

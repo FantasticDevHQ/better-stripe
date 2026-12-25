@@ -14,7 +14,8 @@ export type RenewalState = {
   mayReview: boolean;
 };
 
-const unchanged = "Nothing was sent to Stripe. Your current price continues.";
+const unchanged =
+  "Nothing was sent to Stripe. Reload the terms to see your current price.";
 const investigate =
   "Stripe may have received the request. It will not be sent again. Check again, or contact support.";
 

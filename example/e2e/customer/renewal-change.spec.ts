@@ -72,6 +72,7 @@ test("completes a renewal to another product's price", async ({
 
   await change.click("Schedule the change");
   await change.shows("Scheduled");
+  await expect(page.getByLabel("New price")).toContainText("Starts");
   await expect(page.getByLabel("Current price")).toContainText("$10.00");
   expect(await change.writes()).toBe(2);
 
@@ -124,6 +125,7 @@ test("keeps a lost response unknown and never sends it again", async ({
   await change.click("Approve these terms");
   await change.click("Schedule the change");
   await change.shows("Unknown");
+  await expect(page.getByLabel("New price")).toContainText("Would start");
   await change.click("Check with Stripe");
   await expect(
     page.getByRole("button", { name: "Check with Stripe" }),

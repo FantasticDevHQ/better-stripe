@@ -88,6 +88,12 @@ export function RenewalChangeCard({ change }: { change: RenewalChange }) {
   const started = change.schedulingStartedAt !== null;
   const approved = approval !== null && !approval.withdrawn;
   const effective = state.billing === "target";
+  // Only a Stripe-confirmed schedule may promise a date.
+  const starts = effective
+    ? "Started"
+    : change.observation?.status === "pending"
+      ? "Starts"
+      : "Would start";
   const finished = attachment?.outcome && !state.mayReview;
   return (
     <Card>
@@ -112,7 +118,7 @@ export function RenewalChangeCard({ change }: { change: RenewalChange }) {
               />
               <Price
                 heading={effective ? "Current price" : "New price"}
-                when={`${effective ? "Started" : "Starts"} ${dateOf(terms.periodEnd)}`}
+                when={`${starts} ${dateOf(terms.periodEnd)}`}
                 terms={terms.target}
                 quantity={terms.quantity}
               />

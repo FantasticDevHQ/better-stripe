@@ -187,3 +187,7 @@ await stripe.setAccountStatementDescriptor(ctx, {
 ```
 
 Validated against Stripe's rules (`validateStatementDescriptorSuffix`: 1–22 chars, at least one Latin letter, no `< > \ ' " *`, no non-Latin — rejects rather than truncates) before writing. Resolution order per charge: the store's stored suffix → the platform's configured `statementDescriptorSuffix` default (constructor option) → none. One-time payments set the suffix directly on the PaymentIntent at checkout. Store-owned products carry the descriptor for subscriptions' first charges; the webhook processor sets it on later invoices. Refresh existing products with `updateProduct` after changing a store's descriptor.
+
+One-time separate charges do not use that resolution order. Pass
+[`statementDescriptorSuffix`](client-api.md#one-time-checkout-statement-suffix) to
+Checkout to set a suffix on a payment-mode platform charge or multi-recipient `split`.

@@ -1,4 +1,6 @@
 // Private required-material prerequisite. No operator, PII or typed-field admission.
+import { hasCredentialText } from "../credentialText.js";
+
 const STOP = "REQUIRED_JSON_PRIVACY_STOP";
 const credentialNames = new Set([
   "clientsecret",
@@ -20,8 +22,6 @@ const credentialNames = new Set([
   "iban",
   "accountnumber",
 ]);
-const credentialText =
-  /(?:sk|rk)_(?:test|live)_|whsec_|_secret_|\bBearer\s+|\bAuthorization\s*:|-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----|(?:^|\D)(?:\d[ -]?){12,18}\d(?:$|\D)/i;
 const fail: () => never = () => {
   throw new Error(STOP);
 };
@@ -74,7 +74,7 @@ export function requiredJSONSnapshot(value: unknown): unknown {
       if (jsonCharacters > 500000 || utf8Bytes > 500000) fail();
     }
     function string(text: string) {
-      if (credentialText.test(text)) fail();
+      if (hasCredentialText(text)) fail();
       rawCharacters += text.length;
       if (rawCharacters > 500000) fail();
       const size = stringSize(text);

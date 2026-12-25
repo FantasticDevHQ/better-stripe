@@ -115,10 +115,10 @@ it("refuses changed terms before any write and allows a new review", async () =>
   expect(await h.change()).toMatchObject({ refusal: null, approval: null });
 });
 
-it("schedules when the random approval ID would look like a card number", async () => {
+it("schedules when the approval UUID has a long run of digits", async () => {
   const h = await example();
   await h.review();
-  // "9681-065735620" is a run of 13 digits to the SDK, which ignores hyphens.
+  // "9681-065735620" has 13 digits in a row, which the SDK allows in a UUID.
   const random = vi
     .spyOn(crypto, "randomUUID")
     .mockReturnValueOnce("a92866d8-6ffd-42d3-9681-065735620e06");

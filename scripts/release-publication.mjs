@@ -95,7 +95,7 @@ export async function waitForRegistry(
   } = {},
 ) {
   const { name } = JSON.parse(readFileSync("package.json", "utf8"));
-  const url = `https://registry.npmjs.org/${name.replace("/", "%2f")}/${version}`;
+  const url = `https://registry.npmjs.org/${encodeURIComponent(name)}/${version}`;
   for (let attempt = 1; ; attempt++) {
     const response = await request(url).catch(() => undefined);
     if (response?.ok) return true;

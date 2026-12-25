@@ -254,7 +254,7 @@ describe("publication outcome", () => {
     assert.equal(urls.length, 3);
     assert.equal(
       urls[0],
-      "https://registry.npmjs.org/@fantastic.dev%2fbetter-stripe/0.4.2",
+      "https://registry.npmjs.org/%40fantastic.dev%2Fbetter-stripe/0.4.2",
     );
     assert.equal(
       await waitForRegistry("0.4.2", { attempts: 2, request, wait }),

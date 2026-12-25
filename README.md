@@ -188,6 +188,7 @@ The [documentation index](docs/README.md) lists all guides. Start with:
 - [Configuration](docs/configuration.md), environment variables and API versions.
 - [Client API](docs/client-api.md), server methods and recovery workflows.
 - [Server-gated payments](docs/server-gated-payments.md), confirm, cancel and read a payment on the server, and expire Checkout Sessions, for short holds.
+- [Change a subscription price at renewal](docs/renewal-price-replacement.md), the complete test-mode workflow to move a subscription to another product's price when its paid period ends.
 - [Renewal attachment](docs/renewal-attachment.md), a single-attempt schedule attachment from a Convex Node action, limited to the documented sandbox profile.
 - [Renewal observation](docs/client-api.md#observe-a-renewal-price-replacement), a host-authorized read of whether a renewal price replacement is pending or effective in Stripe, for the same sandbox profile.
 - [Webhooks and triggers](docs/webhooks.md), event setup and transactional callbacks.

@@ -65,6 +65,7 @@ const paths = [
   "/demo/store-earnings",
   "/demo/affiliate-recovery",
   "/demo/metered-usage",
+  "/demo/renewal",
   "/demo/allocation",
   "/marketplace/split",
   "/demo/destination-charge",

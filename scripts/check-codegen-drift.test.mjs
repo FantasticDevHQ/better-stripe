@@ -174,6 +174,19 @@ describe("checkExampleApp", () => {
     expect(result.ok).toBe(true);
   });
 
+  it("skips the root auth.config.ts, which Convex codegen never imports", () => {
+    const root = makeFixtureRoot();
+    const convexDir = join(root, "example", "convex");
+    mkdirSync(join(convexDir, "_generated"), { recursive: true });
+    writeFileSync(join(convexDir, "auth.config.ts"), "export default {};\n");
+    writeFileSync(join(convexDir, "_generated", "api.ts"), "");
+    expect(checkExampleApp(root).ok).toBe(true);
+
+    mkdirSync(join(convexDir, "nested"));
+    writeFileSync(join(convexDir, "nested", "auth.config.ts"), "");
+    expect(checkExampleApp(root).ok).toBe(false);
+  });
+
   it("flags a source module missing from the generated file (added, not regenerated)", () => {
     const root = makeFixtureRoot();
     mkdirSync(join(root, "example", "convex", "_generated"), {

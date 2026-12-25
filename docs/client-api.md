@@ -7,6 +7,9 @@ snapshots for an exact cross-product renewal request. It performs no provider I/
 and supplies no schedule writer. See the [renewal replacement contract](./renewal-price-replacements.md)
 for its selectors, private binding, required staged protocol and preservation gate.
 
+For the complete workflow, from consent to an effective price, see
+[Change a subscription price at renewal](./renewal-price-replacement.md).
+
 ### Public renewal attachment
 
 `prepareRenewalAttachmentOperation(options)` is a pure helper that constructs

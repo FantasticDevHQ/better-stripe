@@ -1,6 +1,7 @@
 import { MeteredUsageDemo } from "@/components/metered-usage-demo";
 import { AdminAffiliateRecovery } from "@/pages/admin/affiliate-recovery";
 import { AffiliateRecoveryDemo } from "@/pages/demo/affiliate-recovery";
+import { RenewalChangeDemo } from "@/pages/demo/renewal";
 import { AllocationPreview } from "@/pages/demo/allocation";
 import { IntegrationExamples } from "@/components/integration-examples";
 import { ConnectExample } from "@/components/connect-example";
@@ -90,6 +91,7 @@ const routeTree = rootRoute.addChildren([
   )),
   route("/demo/affiliate-recovery", () => <AffiliateRecoveryDemo />),
   route("/demo/metered-usage", () => <MeteredUsageDemo />),
+  route("/demo/renewal", () => <RenewalChangeDemo />),
   route("/demo/allocation", () => <AllocationPreview />),
   route("/marketplace/split", () => <LegacySplit />),
   route("/demo/destination-charge", () => <LegacySplit />),

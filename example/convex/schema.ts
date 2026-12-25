@@ -11,9 +11,11 @@ import { storeBalanceTables } from "./storeBalance/schema";
 import { storePlansTables } from "./storePlans/schema";
 import { stripeTables } from "./stripe/schema";
 import { usersTables } from "./users/schema";
+import { renewalChangeTables } from "./renewalChange/schema";
 import { renewalAuthorizationTables } from "./renewalAuthorization/schema";
 export default defineSchema({
   ...renewalAuthorizationTables,
+  ...renewalChangeTables,
   ...meteredUsageTables,
   ...meteredProductTables,
   ...usersTables,

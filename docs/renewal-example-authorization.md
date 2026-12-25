@@ -6,10 +6,11 @@ the authenticated billing-history actor lookup. Exactly one buyer or customer
 must map to the identity's `tokenIdentifier`. Missing identity, ambiguous mappings
 and other persona roles reject.
 
-The example UI still uses unauthenticated demo personas. Choosing a persona does
-not authenticate a request or grant renewal permission. These queries demonstrate
-an opt-in authenticated host boundary; they do not configure a production identity
-provider or implement a consent flow.
+The persona switcher is still an unauthenticated demo. Choosing a persona does not
+authenticate a request or grant renewal permission. Only the
+[Plan change at renewal](./renewal-price-replacement.md) page signs a customer in,
+with a throwaway key pair a developer creates. It records consent and issues
+observation and invoice permissions. It is not a production identity provider.
 
 ## Fixed query capabilities
 
@@ -48,7 +49,9 @@ revocation flag. Missing, revoked, expired or malformed permission refuses.
 Witness-read permission additionally binds the exact row ID and versioned
 SHA-256 payload binding.
 
-This example increment supplies no public grant-issuing endpoint. The controlled
+The renewal page issues observation and invoice permissions through an internal
+mutation, only for the signed-in customer's own approved change. No public endpoint
+issues grants, and the example issues no witness grants. The authorization query
 tests insert permission rows through trusted `convex-test` setup. Such fixtures
 exercise query behavior; they do not prove real consent or production grant
 issuance. An actual application must issue and revoke grants under its own

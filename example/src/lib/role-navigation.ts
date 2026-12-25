@@ -11,6 +11,7 @@ export const NAV_ITEMS: Record<Role, NavItem[]> = {
     { label: "Stores", to: "/stores" },
     { label: "Metered billing", to: "/demo/metered-usage" },
     { label: "Subscriptions", to: "/dashboard/billing" },
+    { label: "Plan change at renewal", to: "/demo/renewal" },
     { label: "Invoices", to: "/dashboard/invoices" },
     { label: "Payment Methods", to: "/dashboard/payment-methods" },
   ],

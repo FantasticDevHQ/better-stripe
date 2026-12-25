@@ -15,13 +15,21 @@ const node = await import("@fantastic.dev/better-stripe/node");
 
 assert.equal(typeof sdk.BetterStripe, "function");
 assert.equal(node.BetterStripe, sdk.BetterStripe);
-assert.equal(
-  typeof node.BetterStripe.prototype.attachRenewalSchedule,
-  "function",
-);
-for (const method of ["observeRenewalPriceReplacement", "readRenewalWitness"])
-  assert.equal(typeof node.BetterStripe.prototype[method], "function");
-assert.equal(typeof sdk.prepareRenewalAttachmentOperation, "function");
+for (const method of [
+  "readRenewalPriceReplacementContext",
+  "attachRenewalSchedule",
+  "configureRenewalSchedule",
+  "observeRenewalPriceReplacement",
+  "readRenewalWitness",
+])
+  assert.equal(typeof node.BetterStripe.prototype[method], "function", method);
+for (const helper of [
+  "prepareRenewalAttachmentOperation",
+  "prepareRenewalConfigurationOperation",
+]) {
+  assert.equal(typeof node[helper], "function", helper);
+  assert.equal(sdk[helper], node[helper], helper);
+}
 assert.equal(typeof sdk.qualifyCapturedCheckoutPayment, "function");
 assert.equal(typeof react.Checkout, "function");
 assert.equal(typeof react.PlanPricingEditor, "function");

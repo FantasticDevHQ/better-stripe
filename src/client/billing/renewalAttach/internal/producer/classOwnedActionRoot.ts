@@ -1,9 +1,9 @@
-import type { GenericActionCtx, GenericDataModel } from "convex/server";
+import type { RenewalAttachmentActionCtx } from "../../../../renewalAttachmentTypes.js";
 import type { Component } from "../../../../helpers.js";
 import { RenewalContextClient } from "../../../../renewalContextClient.js";
 
 export type ClassActionInput = Readonly<{
-  actualActionCtx: GenericActionCtx<GenericDataModel>;
+  actualActionCtx: RenewalAttachmentActionCtx;
   operationId: string;
 }>;
 type Bootstrap = Readonly<{

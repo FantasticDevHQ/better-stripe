@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useAction, useMutation } from "convex/react";
+import { Loader2 } from "lucide-react";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { formatAmount } from "@/lib/format-amount";
 import { describeRenewal, type RenewalChange } from "@/lib/renewal-change";
 import { api } from "../../convex/_generated/api";
 
+type Step = "review" | "approve" | "schedule" | "check";
 type Terms = NonNullable<RenewalChange["terms"]>;
 const dateOf = (seconds: number) =>
   new Date(seconds * 1000).toLocaleDateString(undefined, {
@@ -67,18 +69,20 @@ export function RenewalChangeCard({ change }: { change: RenewalChange }) {
   const check = useAction(api.renewalChange.actions.check);
   const approve = useMutation(api.renewalChange.mutations.approve);
   const withdraw = useMutation(api.renewalChange.mutations.withdraw);
-  const [busy, setBusy] = useState(false);
+  const [pending, setPending] = useState<Step | null>(null);
+  const [isWithdrawing, setIsWithdrawing] = useState(false);
   const [failed, setFailed] = useState(false);
   const state = describeRenewal(change);
-  const run = async (work: () => Promise<unknown>) => {
-    setBusy(true);
+  const isPending = pending !== null;
+  const run = async (step: Step, work: () => Promise<unknown>) => {
+    setPending(step);
     setFailed(false);
     try {
       await work();
     } catch {
       setFailed(true);
     } finally {
-      setBusy(false);
+      setPending(null);
     }
   };
   const started = change.schedulingStartedAt !== null;
@@ -122,56 +126,74 @@ export function RenewalChangeCard({ change }: { change: RenewalChange }) {
               </AlertDescription>
             </Alert>
           )}
-          <div className="flex flex-wrap gap-2">
+          <div
+            className="flex flex-wrap items-center gap-2"
+            aria-busy={isPending || isWithdrawing}
+          >
             {state.mayReview && (
               <Button
                 variant={terms ? "outline" : "default"}
-                disabled={busy}
-                onClick={() => run(() => review({ changeId }))}
+                disabled={isPending}
+                onClick={() => run("review", () => review({ changeId }))}
               >
-                {terms ? "Reload terms" : "Review terms"}
+                {pending === "review"
+                  ? "Loading terms…"
+                  : terms
+                    ? "Reload terms"
+                    : "Review terms"}
               </Button>
             )}
             {terms && !started && !approved && (
               <Button
-                disabled={busy}
+                disabled={isPending}
                 onClick={() =>
-                  run(() => approve({ changeId, reviewedAt: terms.reviewedAt }))
+                  run("approve", () =>
+                    approve({ changeId, reviewedAt: terms.reviewedAt }),
+                  )
                 }
               >
-                Approve these terms
+                {pending === "approve" ? "Approving…" : "Approve these terms"}
               </Button>
             )}
             {approved && !started && (
               <Button
-                disabled={busy}
+                disabled={isPending}
                 onClick={() =>
-                  run(async () => {
+                  run("schedule", async () => {
                     await schedule({ changeId });
                     await check({ changeId }).catch(() => null);
                   })
                 }
               >
-                Schedule the change
+                {pending === "schedule" ? "Scheduling…" : "Schedule the change"}
               </Button>
             )}
             {/* Stays available while scheduling: it stops steps not yet started. */}
             {approved && !finished && (
               <Button
                 variant="outline"
-                onClick={() => void withdraw({ changeId }).catch(() => null)}
+                disabled={isWithdrawing}
+                onClick={() => {
+                  setIsWithdrawing(true);
+                  void withdraw({ changeId })
+                    .catch(() => setFailed(true))
+                    .finally(() => setIsWithdrawing(false));
+                }}
               >
-                Withdraw approval
+                {isWithdrawing ? "Withdrawing…" : "Withdraw approval"}
               </Button>
             )}
             {attachment && !state.mayReview && (
               <Button
                 variant="outline"
-                disabled={busy}
-                onClick={() => run(() => check({ changeId }))}
+                disabled={isPending}
+                onClick={() => run("check", () => check({ changeId }))}
               >
-                Check with Stripe
+                {pending === "check" ? "Checking…" : "Check with Stripe"}
               </Button>
+            )}
+            {(isPending || isWithdrawing) && (
+              <Loader2 aria-hidden className="size-4 animate-spin" />
             )}
           </div>
         </div>

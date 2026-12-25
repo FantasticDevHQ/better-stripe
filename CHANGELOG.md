@@ -26,6 +26,13 @@
 - Remove internal tracker references from public documentation and add a
   regression check that prevents their reintroduction.
 
+## [0.125.2](https://github.com/FantasticDevHQ/better-stripe/compare/v0.125.1...v0.125.2) (2026-12-25)
+
+### Bug Fixes
+
+- **renewal:** exempt UUIDs from the card-number guard ([#546](https://github.com/FantasticDevHQ/better-stripe/issues/546)) ([ec69c4d](https://github.com/FantasticDevHQ/better-stripe/commit/ec69c4d8caad26a3f82b0ca29b5ee1ada3998b79))
+- **renewal:** exempt UUIDs from the card-number guard ([ec69c4d](https://github.com/FantasticDevHQ/better-stripe/commit/ec69c4d8caad26a3f82b0ca29b5ee1ada3998b79))
+
 ## [0.125.1](https://github.com/FantasticDevHQ/better-stripe/compare/v0.125.0...v0.125.1) (2026-12-25)
 
 ### Bug Fixes

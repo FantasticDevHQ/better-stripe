@@ -8,6 +8,10 @@ import { stripReservedMetadata } from "../helpers.js";
 import type { CheckoutSessionCreateParams } from "../stripe-types.js";
 import type { PlatformFeeConfig } from "../types.js";
 import { componentRef } from "../webhooks/helpers.js";
+import {
+  applyExplicitSuffix,
+  resolveExplicitSuffix,
+} from "./checkoutDescriptor.js";
 
 /**
  * Derive the persisted fee/routing fields (BTS-11) from the FINAL Checkout
@@ -144,6 +148,8 @@ export async function renderCheckoutSession(
      * (BetterStripe) passes its validated configured default.
      */
     defaultStatementDescriptorSuffix?: string;
+    /** Explicit payment-mode suffix for a platform charge without a destination. */
+    statementDescriptorSuffix?: string;
     metadata?: Record<string, string>;
     sessionOverrides?: Record<string, unknown>;
   },
@@ -177,6 +183,11 @@ export async function renderCheckoutSession(
       isSeparate = true;
     }
   }
+  const explicitSuffix = resolveExplicitSuffix({
+    statementDescriptorSuffix: opts.statementDescriptorSuffix,
+    mode: opts.mode,
+    destinationAccountId: opts.destinationAccountId || destinationAccountId,
+  });
   // Metadata markers the webhook split engine reads to create the transfers.
   // For subscriptions these live on the subscription and are consumed on each
   // invoice.paid; for one-time payments they live on the PaymentIntent.
@@ -202,7 +213,7 @@ export async function renderCheckoutSession(
   // charges (platform = merchant of record), so buyer recognition is
   // suffix-based: the store's stored suffix, else the configured platform
   // default. Resolved from the component account record at session creation.
-  let statementDescriptorSuffix: string | undefined;
+  let statementDescriptorSuffix = explicitSuffix;
   if (destinationAccountId && !isSeparate && opts.mode !== "setup") {
     if (capturedDescriptor)
       statementDescriptorSuffix = capturedDescriptor.value;
@@ -320,10 +331,13 @@ export async function renderCheckoutSession(
   // Merge overrides, then derive the persisted fee/routing row from the FINAL
   // request — sessionOverrides can replace subscription_data/payment_intent_data
   // wholesale, so the row must reflect what was actually sent to Stripe.
-  const finalSessionParams: CheckoutSessionCreateParams = {
-    ...sessionParams,
-    ...(opts.sessionOverrides as Partial<CheckoutSessionCreateParams>),
-  };
+  const finalSessionParams = applyExplicitSuffix(
+    {
+      ...sessionParams,
+      ...(opts.sessionOverrides as Partial<CheckoutSessionCreateParams>),
+    },
+    explicitSuffix,
+  );
   // Separate-charge sales persist the split + chargeType directly; single-recipient
   // destination charges derive the row from the final transfer_data/fee.
   const feeRow = isSeparate

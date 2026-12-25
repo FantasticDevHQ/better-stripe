@@ -78,6 +78,8 @@ Releases are automated with [Release Please](https://github.com/googleapis/relea
 
 3. **Auto-merge waits for green checks**. The active `main` ruleset requires `ci`, `Shadscan UI quality gate (100)` and `codegen`, with no bypass actors. Failed or pending required checks prevent merging. Once GitHub merges the generated release PR, the resulting `Release` workflow run tags the version, creates the GitHub release and publishes to npm through [trusted publishing](https://docs.npmjs.com/trusted-publishers) with provenance. There's no npm token.
 
+   The workflow fails instead of passing quietly when a release is lost. After the tagging step, it requires a tag for the version in the pushed manifest; a merged release PR that Release Please could not recognize stops there, before another candidate is generated. The final **Publication outcome** job fails when a merged release, pushed tag or requested `release_tag` did not end in a successful Publish. On ordinary pushes it reports `No publication`. If another run already published the merged version, it accepts that only once npm lists the version. Both checks are in `scripts/release-publication.mjs`.
+
 Release policy lives in `release-please-config.json`. Keep the workflow file named `release.yml`, because the trusted publisher on npmjs.com is bound to that filename. A manually pushed `vX.Y.Z` tag also publishes, but only if it matches `package.json` and `CHANGELOG.md` has a section for it (`scripts/release-notes.mjs`). Verification runs on UbiCloud in four single-worker test shards, with build, typecheck,
 lint and codegen checks retained. Publish waits for every shard to succeed and
 rebuilds the same tag on GitHub-hosted `ubuntu-24.04`. npm rejects provenance from
@@ -95,5 +97,18 @@ publishes it without moving the tag or creating another GitHub release. Leave
 `release_tag` empty for ordinary Release Please maintenance. After publication,
 verify the exact version, tarball, provenance and intended dist-tag on npm;
 a GitHub release or a green run with Publish skipped is insufficient.
+
+### Recovering an unpublished release
+
+Don't edit the title of a release PR: another ticket in the title can still pass
+the PR standard, but Release Please then no longer recognizes the merged PR. If
+the `Release PR` job reports an unrecognized release, restore the merged PR's
+title to the `pull-request-title-pattern` form and its body to the generated
+delimiters, keep its `autorelease: pending` label, and use **Re-run failed jobs**.
+If the tag already exists, dispatch `Release` with `release_tag` as above.
+
+`scripts/release-publication.test.mjs` runs Release Please itself against this
+repository's configuration. Its exact `release-please` version must match the one
+bundled in the pinned `release-please-action`, so update them together.
 
 The private `example` workspace isn't published.

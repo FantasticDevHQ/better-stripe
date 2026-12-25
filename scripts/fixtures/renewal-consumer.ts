@@ -6,6 +6,7 @@ import {
   type ConfigureRenewalScheduleOptions,
   type ObserveRenewalPriceReplacementOptions,
   type ReadRenewalWitnessOptions,
+  type ReplayRenewalOperationOptions,
 } from "@fantastic.dev/better-stripe/node";
 import {
   defineSchema,
@@ -31,13 +32,21 @@ export async function renew(
   configure: ConfigureRenewalScheduleOptions,
   observe: ObserveRenewalPriceReplacementOptions,
   witness: ReadRenewalWitnessOptions,
+  replay: ReplayRenewalOperationOptions,
 ) {
   await stripe.readRenewalPriceReplacementContext(ctx, terms);
   const attached = await stripe.attachRenewalSchedule(ctx, attach);
   const configured = await stripe.configureRenewalSchedule(ctx, configure);
   const observed = await stripe.observeRenewalPriceReplacement(ctx, observe);
   const past = await stripe.readRenewalWitness(ctx, witness);
-  return [attached.status, configured.status, observed.status, past.status];
+  const replayed = await stripe.replayRenewalOperation(ctx, replay);
+  return [
+    attached.status,
+    configured.status,
+    observed.status,
+    past.status,
+    replayed.status,
+  ];
 }
 export const helpers = [
   prepareRenewalAttachmentOperation,

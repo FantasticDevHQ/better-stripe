@@ -3,6 +3,8 @@ import type {
   ObserveRenewalPriceReplacementOptions,
   ReadRenewalWitnessOptions,
 } from "./renewalObservationTypes.js";
+import { invokeNodeReplay } from "./renewalReplayRuntime.js";
+import type { ReplayRenewalOperationOptions } from "./renewalReplayTypes.js";
 import { invokeNodeConfiguration } from "./renewalConfigurationRuntime.js";
 import type { ConfigureRenewalScheduleOptions } from "./renewalConfigurationTypes.js";
 import { PaymentSourceClient } from "./paymentSource/client.js";
@@ -34,6 +36,18 @@ export abstract class RenewalContextClient extends PaymentSourceClient {
     options: ConfigureRenewalScheduleOptions,
   ) {
     return invokeNodeConfiguration(this, ctx, options);
+  }
+
+  /**
+   * After a restart, sends one retained attach or configure request again with
+   * its original idempotency key. At most once per operation, never
+   * automatically. Import BetterStripe from the Node entrypoint.
+   */
+  replayRenewalOperation(
+    ctx: RenewalAttachmentActionCtx,
+    options: ReplayRenewalOperationOptions,
+  ) {
+    return invokeNodeReplay(this, ctx, options);
   }
 
   /**

@@ -56,4 +56,12 @@ export type {
   RenewalConfigurationAuthorization,
 } from "./renewalConfigurationTypes.js";
 
+export type {
+  RenewalReplayAuthorization,
+  RenewalReplayRefusalReason,
+  ReplayRenewalOperationOptions,
+  ReplayRenewalOperationResult,
+} from "./renewalReplayTypes.js";
+export type { RenewalProviderRefusal } from "../shared/renewalReplay.js";
+
 export type * from "./renewalObservationTypes.js";

@@ -19,6 +19,7 @@ for (const method of [
   "readRenewalPriceReplacementContext",
   "attachRenewalSchedule",
   "configureRenewalSchedule",
+  "replayRenewalOperation",
   "observeRenewalPriceReplacement",
   "readRenewalWitness",
 ])

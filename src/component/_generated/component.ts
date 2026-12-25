@@ -8504,6 +8504,25 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           },
           Name
         >;
+        claimReplay: FunctionReference<
+          "mutation",
+          "internal",
+          {
+            attemptId: string;
+            expectedRequestBinding: string;
+            operationId: string;
+          },
+          | { status: "claimed" }
+          | {
+              reason:
+                | "outcome_already_retained"
+                | "replay_already_used"
+                | "replay_not_open_yet"
+                | "replay_window_closed";
+              status: "refused";
+            },
+          Name
+        >;
         createAuthorizedOperation: FunctionReference<
           "mutation",
           "internal",
@@ -8649,6 +8668,22 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           },
           Name
         >;
+        retainProviderRefusal: FunctionReference<
+          "mutation",
+          "internal",
+          {
+            attemptId: string;
+            diagnostics: {
+              code?: string;
+              requestId?: string;
+              statusCode: 400 | 402;
+              type: "StripeInvalidRequestError" | "StripeCardError";
+            };
+            operationId: string;
+          },
+          null,
+          Name
+        >;
       };
       queries: {
         loadAuthorizedOperation: FunctionReference<
@@ -8781,6 +8816,32 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                   stage: "attach" | "configure";
                   timingPolicyJSON: string;
                 };
+          },
+          Name
+        >;
+        readOperationStatus: FunctionReference<
+          "query",
+          "internal",
+          { operationId: string },
+          null | {
+            attemptId: null | string;
+            operationId: string;
+            refusal: null | {
+              code?: string;
+              requestId?: string;
+              statusCode: 400 | 402;
+              type: "StripeInvalidRequestError" | "StripeCardError";
+            };
+            replay: { closesAtMs: number; opensAtMs: number; used: boolean };
+            requestBinding: string;
+            stage: "attach" | "configure";
+            status:
+              | "prepared"
+              | "reserved"
+              | "unknown"
+              | "response_retained"
+              | "acknowledged"
+              | "refused";
           },
           Name
         >;

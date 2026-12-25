@@ -123,14 +123,14 @@
     "test:pr-standard": "node --test --test-concurrency=1 scripts/pr-standard.test.mjs scripts/enforce-pr-standard.test.mjs"
   },
   "dependencies": {
-    "@convex-dev/workflow": "0.4.10",
-    "@convex-dev/workpool": "0.4.14",
+    "@convex-dev/workflow": "0.5.1",
+    "@convex-dev/workpool": "0.5.1",
     "@stripe/connect-js": "^3.4.6",
     "@stripe/react-connect-js": "^3.4.4",
-    "@stripe/react-stripe-js": "^7.0.0",
+    "@stripe/react-stripe-js": "^8.0.1",
     "@stripe/stripe-js": "^10.0.0",
     "convex-helpers": "^0.1.128",
-    "stripe": "~23.0.0",
+    "stripe": "~23.4.0",
     "zod": "^4.6.5"
   },
   "devDependencies": {
@@ -142,7 +142,7 @@
     "@testing-library/jest-dom": "^7.0.1",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.7",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "@typescript-eslint/parser": "^8.71.1",
     "@typescript/native": "npm:typescript@^7.0.2",

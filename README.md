@@ -50,6 +50,7 @@ or UI controllers to use the package.
 Your application authenticates callers, authorizes the original account or payment,
 selects products and business policy, and decides what a paid purchase unlocks.
 One-time purchases use payment checkout; subscriptions use subscription checkout.
+A payment checkout can carry [up to 20 line items](docs/client-api.md#several-line-items-in-one-payment).
 Digital downloads, access grants, license keys, shipping, and fulfillment belong to
 the consuming application. A successful checkout page alone is not proof of payment.
 Use verified payment state and make fulfillment idempotent.

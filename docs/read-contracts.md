@@ -225,6 +225,11 @@ Retries reuse the exact request and preserve the existing Checkout response shap
 and component upsert. Missing or conflicting keys and inconsistent snapshots
 fail before creation.
 
+A payment snapshot prepared with `lineItems` is checked line by line: the request
+must carry the same number of lines, in the same order, with the same price and
+quantity. Any difference rejects with
+`Prepared Checkout correlation does not match.` before a session is created.
+
 The host must authorize the buyer and catalog, bind the complete snapshot and key
 immutably, validate fresh session eligibility and own recovery. Consistency
 validation is not a signature or a replacement for host authorization. Never

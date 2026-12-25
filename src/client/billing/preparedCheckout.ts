@@ -4,6 +4,7 @@ import { runMutationOrThrow } from "../helpers.js";
 import { componentRef } from "../webhooks/helpers.js";
 import { idempotencyOptions } from "../core/idempotency.js";
 import { renderCheckoutSession } from "./checkoutRequest.js";
+import { lineItemsMatch } from "./lineItems.js";
 
 export type PreparedCheckoutSession = Awaited<
   ReturnType<typeof renderCheckoutSession>
@@ -37,8 +38,7 @@ function validateCorrelation(prepared: PreparedCheckoutSession) {
     request.customer_account !== options.accountId ||
     request.customer_email !==
       (options.accountId ? undefined : options.customerEmail) ||
-    request.line_items?.length !== 1 ||
-    request.line_items[0]?.price !== options.stripePriceId ||
+    !lineItemsMatch(request.line_items, options) ||
     canonical(request.metadata) !== canonical(row.metadata) ||
     (request.mode !== "setup" &&
       Object.entries(row.metadata).some(

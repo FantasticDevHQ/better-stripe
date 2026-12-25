@@ -146,6 +146,28 @@ describe("platform charges without a destination", () => {
     });
   });
 
+  it("applies one suffix to a payment with several line items", async () => {
+    const { stripePriceId: _single, ...rest } = options;
+    const prepared = await s.client().checkoutRequests.prepare(s.ctx, {
+      ...rest,
+      lineItems: [
+        { stripePriceId: "price_one" },
+        { stripePriceId: "price_two", quantity: 2 },
+      ],
+      statementDescriptorSuffix: "ACME STORE",
+    } as CreateCheckoutSessionOptions);
+    await s.client().checkoutRequests.execute(s.ctx, {
+      prepared,
+      idempotencyKey: "intent:lines",
+    });
+    expect(s.sent()).toMatchObject({
+      [SUFFIX]: "ACME STORE",
+      "line_items[0][price]": "price_one",
+      "line_items[1][price]": "price_two",
+      "line_items[1][quantity]": "2",
+    });
+  });
+
   it("does not apply the platform default when omitted", async () => {
     await s.client().createCheckoutSession(s.ctx, options);
     expect(s.sent()).not.toHaveProperty([SUFFIX]);

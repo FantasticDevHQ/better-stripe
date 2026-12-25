@@ -25,7 +25,7 @@ export const providerScope = {
 };
 export const observe = makeFunctionReference<
   "query",
-  typeof operationArgs,
+  Omit<typeof operationArgs, "operationId"> & { operationId: string | null },
   unknown
 >("renewalAuthorization/queries:observe");
 export const invoiceArgs = {

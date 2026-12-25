@@ -5,18 +5,19 @@
 # and never checks out or executes pull request code.
 name: PR standard re-run
 on:
-  pull_request_target:
+  pull_request:
     types: [edited]
 permissions:
   actions: write
   contents: read
+  pull-requests: read
 concurrency:
   group: pr-standard-rerun-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 jobs:
   rerun:
     name: PR standard re-run
-    if: github.event.changes.title || github.event.changes.body
+    if: (github.event.changes.title || github.event.changes.body) && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 6
     steps:

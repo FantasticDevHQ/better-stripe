@@ -1,5 +1,6 @@
 import { syncManagedUsageEvent } from "./usageSubscriptions.js";
 import { isFixedPrice } from "../products/fixedPrice.js";
+import { recordCheckoutLineItems } from "./checkoutLineItems.js";
 import { handleRefundEvent } from "./refundDelivery.js";
 import { handlePayoutEvent } from "./payoutReconciliation.js";
 import { reconcileDisputeMoney } from "./disputeRecovery.js";
@@ -64,6 +65,11 @@ export async function processEvent(
       break;
     case "checkout.session.completed":
       await handleCheckoutEvent(whCtx, obj as Stripe.Checkout.Session);
+      await recordCheckoutLineItems(
+        whCtx,
+        obj as Stripe.Checkout.Session,
+        event.account,
+      );
       break;
     case "invoice.created":
       // Apply a per-invoice fixed/tier platform fee before finalization, then

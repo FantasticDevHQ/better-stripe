@@ -34,7 +34,7 @@ billing, and Connect marketplaces. It provides checkout, subscriptions, webhook
 syncing, marketplace fees and splits, payouts, refunds, and disputes, with React
 hooks and headless UI components.
 
-**Version**: `0.122.5` <!-- x-release-please-version --> (pre-1.0). API may change between minor versions until 1.0.
+**Version**: `0.123.0` <!-- x-release-please-version --> (pre-1.0). API may change between minor versions until 1.0.
 
 Connect platforms use the default GA API version. Non-Connect merchants using
 customer-only Accounts v2 need preview access and an explicit preview version.
@@ -50,6 +50,7 @@ or UI controllers to use the package.
 Your application authenticates callers, authorizes the original account or payment,
 selects products and business policy, and decides what a paid purchase unlocks.
 One-time purchases use payment checkout; subscriptions use subscription checkout.
+A payment checkout can carry [up to 20 line items](docs/client-api.md#several-line-items-in-one-payment).
 Digital downloads, access grants, license keys, shipping, and fulfillment belong to
 the consuming application. A successful checkout page alone is not proof of payment.
 Use verified payment state and make fulfillment idempotent.

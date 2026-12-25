@@ -24,6 +24,7 @@ export type {
   StripeComponentDispute,
   StripeComponentInvoice,
   StripeComponentPayment,
+  StripeComponentPaymentLineItem,
   StripeComponentPayout,
   StripeComponentPrice,
   StripeComponentProduct,

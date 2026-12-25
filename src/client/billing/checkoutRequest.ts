@@ -8,6 +8,11 @@ import { stripReservedMetadata } from "../helpers.js";
 import type { CheckoutSessionCreateParams } from "../stripe-types.js";
 import type { PlatformFeeConfig } from "../types.js";
 import { componentRef } from "../webhooks/helpers.js";
+import type { CheckoutPriceSelection } from "./checkoutOptions.js";
+import {
+  assertSingleSubscriptionLine,
+  requestedLineItems,
+} from "./lineItems.js";
 
 /**
  * Derive the persisted fee/routing fields (BTS-11) from the FINAL Checkout
@@ -106,14 +111,12 @@ export async function renderCheckoutSession(
   stripe: Stripe,
   component: Component,
   ctx: RunCtx,
-  opts: {
+  opts: CheckoutPriceSelection & {
     idempotencyKey?: string;
     userId: string;
     orgId?: string;
-    stripePriceId: string;
     mode: "payment" | "subscription" | "setup";
     uiMode?: "embedded" | "redirect" | "custom" | "form";
-    quantity?: number;
     returnUrl: string;
     trialDays?: number;
     accountId?: string;
@@ -150,6 +153,7 @@ export async function renderCheckoutSession(
   capturedDescriptor?: { value?: string },
 ) {
   const uiMode = opts.uiMode ?? "embedded";
+  const lineItems = requestedLineItems(opts);
 
   // Setup-mode sessions create no charge, so routing/fees are meaningless and
   // would persist an unfunded `chargeType` the webhook engine can't act on.
@@ -218,7 +222,7 @@ export async function renderCheckoutSession(
 
   const sessionParams: CheckoutSessionCreateParams = {
     mode: opts.mode,
-    line_items: [{ price: opts.stripePriceId, quantity: opts.quantity ?? 1 }],
+    line_items: lineItems,
     metadata,
   };
 
@@ -324,6 +328,7 @@ export async function renderCheckoutSession(
     ...sessionParams,
     ...(opts.sessionOverrides as Partial<CheckoutSessionCreateParams>),
   };
+  assertSingleSubscriptionLine(finalSessionParams);
   // Separate-charge sales persist the split + chargeType directly; single-recipient
   // destination charges derive the row from the final transfer_data/fee.
   const feeRow = isSeparate
@@ -331,14 +336,15 @@ export async function renderCheckoutSession(
     : deriveFeeRow(finalSessionParams);
 
   // Both destination and separate charges run on the platform account, so the
-  // price must be platform-owned. Validate the FINAL request (post-overrides) so
+  // prices must be platform-owned. Validate the FINAL request (post-overrides) so
   // callers can't inject transfer_data or swap line_items to bypass the check.
-  const finalPriceId = finalSessionParams.line_items?.[0]?.price;
-  if (
-    (isSeparate || feeRow.chargeType === "destination") &&
-    typeof finalPriceId === "string"
-  ) {
-    await assertPlatformPrice(stripe, component, ctx, finalPriceId);
+  if (isSeparate || feeRow.chargeType === "destination") {
+    const finalPriceIds = new Set(
+      finalSessionParams.line_items?.map((item) => item.price),
+    );
+    for (const priceId of finalPriceIds)
+      if (typeof priceId === "string")
+        await assertPlatformPrice(stripe, component, ctx, priceId);
   }
 
   return {
@@ -354,7 +360,8 @@ export async function renderCheckoutSession(
       userId: opts.userId,
       orgId: opts.orgId,
       accountId: opts.accountId,
-      priceId: opts.stripePriceId,
+      // Multi-line sessions index under their first price.
+      priceId: lineItems[0].price,
       ...feeRow,
       metadata,
     },

@@ -54,6 +54,15 @@ export type StripeComponentAccount = {
   statementDescriptor?: string;
 };
 
+/** One line of the payment checkout that produced a payment. */
+export type StripeComponentPaymentLineItem = {
+  stripeLineItemId: string;
+  stripePriceId?: string;
+  quantity: number;
+  /** Line total after discounts and taxes, in the payment's minor units. */
+  amountTotal: number;
+};
+
 export type StripeComponentPayment = {
   _id: string;
   _creationTime: number;
@@ -76,6 +85,8 @@ export type StripeComponentPayment = {
   feeRefundedAmount?: number;
   chargeType?: ChargeType;
   splitRecipients?: SplitRecipient[];
+  /** Set once the payment's `checkout.session.completed` event is processed. */
+  lineItems?: StripeComponentPaymentLineItem[];
   metadata?: Record<string, unknown>;
 };
 

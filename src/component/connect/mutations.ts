@@ -21,6 +21,7 @@ import {
   disputeFields,
   paymentStatusValidator,
   payoutFields,
+  pendingPaymentLineItemFields,
   refundFields,
   transferFields,
 } from "./validators";
@@ -91,7 +92,22 @@ export const upsertPayment = mutation({
           }
         : args;
 
-      await ctx.db.insert("payments", insertArgs);
+      // Checkout line items may likewise have been delivered first.
+      const pendingLines = await ctx.db
+        .query("pendingPaymentLineItems")
+        .withIndex("by_stripe_payment_intent_id", (q) =>
+          q.eq("stripePaymentIntentId", args.stripePaymentIntentId),
+        )
+        .first();
+
+      await ctx.db.insert("payments", {
+        ...insertArgs,
+        ...(pendingLines ? { lineItems: pendingLines.lineItems } : {}),
+      });
+
+      if (pendingLines) {
+        await ctx.db.delete("pendingPaymentLineItems", pendingLines._id);
+      }
 
       if (pending) {
         await ctx.db.delete("pendingFeeRefunds", pending._id);
@@ -207,6 +223,42 @@ export const recordPaymentFeeRefund = mutation({
       await ctx.db.insert("pendingFeeRefunds", args);
     }
 
+    return null;
+  },
+});
+
+/**
+ * Record a completed checkout's line items on its payment. Stripe doesn't
+ * order `checkout.session.completed` and `payment_intent.succeeded`, so when
+ * the payment row is missing the lines are parked in `pendingPaymentLineItems`
+ * for `upsertPayment`'s insert branch. Replaces, so redeliveries are safe.
+ */
+export const recordPaymentLineItems = mutation({
+  args: pendingPaymentLineItemFields,
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { stripePaymentIntentId, lineItems } = args;
+    const payment = await ctx.db
+      .query("payments")
+      .withIndex("by_stripe_payment_intent_id", (q) =>
+        q.eq("stripePaymentIntentId", stripePaymentIntentId),
+      )
+      .first();
+    if (payment) {
+      await ctx.db.patch("payments", payment._id, { lineItems });
+      return null;
+    }
+    const pending = await ctx.db
+      .query("pendingPaymentLineItems")
+      .withIndex("by_stripe_payment_intent_id", (q) =>
+        q.eq("stripePaymentIntentId", stripePaymentIntentId),
+      )
+      .first();
+    if (pending) {
+      await ctx.db.patch("pendingPaymentLineItems", pending._id, { lineItems });
+    } else {
+      await ctx.db.insert("pendingPaymentLineItems", args);
+    }
     return null;
   },
 });

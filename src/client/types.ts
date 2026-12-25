@@ -16,6 +16,7 @@ export type {
   PaymentMethodLike,
   StripeComponentAccount,
   StripeComponentPayment,
+  StripeComponentPaymentLineItem,
   StripeComponentPayout,
   StripeComponentRefund,
   StripeComponentDispute,

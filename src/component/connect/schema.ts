@@ -6,6 +6,7 @@ import {
   disputeFields,
   paymentFields,
   pendingFeeRefundFields,
+  pendingPaymentLineItemFields,
   payoutFields,
   refundFields,
   transferFields,
@@ -44,6 +45,11 @@ export const pendingFeeRefundsTable = defineTable(pendingFeeRefundFields).index(
   "by_stripe_payment_intent_id",
   ["stripePaymentIntentId"],
 );
+
+/** Checkout line items parked until their `payments` row exists. */
+export const pendingPaymentLineItemsTable = defineTable(
+  pendingPaymentLineItemFields,
+).index("by_stripe_payment_intent_id", ["stripePaymentIntentId"]);
 
 /**
  * Refunds. Compound status indexes follow Plan 002: filtered list queries

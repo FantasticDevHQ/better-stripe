@@ -38,6 +38,16 @@ export const paymentRefundStatusValidator = v.union(
 );
 export type PaymentRefundStatus = Infer<typeof paymentRefundStatusValidator>;
 
+/** One Checkout line item recorded on the payment it was sold through. */
+export const paymentLineItemValidator = v.object({
+  stripeLineItemId: v.string(),
+  // Absent only when Stripe no longer reports a price for the line.
+  stripePriceId: v.optional(v.string()),
+  quantity: v.number(),
+  // Line total in minor units, after discounts and taxes.
+  amountTotal: v.number(),
+});
+
 export const paymentFields = {
   stripePaymentIntentId: v.string(),
   userId: v.string(),
@@ -50,6 +60,8 @@ export const paymentFields = {
   refundedAmount: v.optional(v.number()),
   // Derived flag; undefined when nothing has been refunded.
   refundStatus: v.optional(paymentRefundStatusValidator),
+  // Recorded from the payment's completed Checkout Session, when it has one.
+  lineItems: v.optional(v.array(paymentLineItemValidator)),
   ...feeRoutingFields,
   metadata: v.optional(v.any()),
 };
@@ -101,6 +113,16 @@ export const pendingFeeRefundFields = {
   stripePaymentIntentId: v.string(),
   feeCollectedAmount: v.number(),
   feeRefundedAmount: v.number(),
+};
+
+/**
+ * Fields for the `pendingPaymentLineItems` table: Checkout line items parked
+ * when `checkout.session.completed` arrives before its `payments` row exists.
+ * Consumed and deleted by `upsertPayment`'s insert branch.
+ */
+export const pendingPaymentLineItemFields = {
+  stripePaymentIntentId: v.string(),
+  lineItems: v.array(paymentLineItemValidator),
 };
 
 // =============================================================================

@@ -202,6 +202,7 @@ export async function readNodeRenewalWitness(
       }),
     );
     await witness.load();
+    need(witness.hasInvoiceContext());
     await witness.finalize();
     return { record: history.record, descriptor: witness.descriptor() };
   } finally {

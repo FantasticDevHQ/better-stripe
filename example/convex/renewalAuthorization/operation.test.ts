@@ -232,3 +232,41 @@ it("returns a stable exact grant accepted by the SDK authorization contract", as
   ).toEqual(expected);
   expect(await h.authenticated.query(observe, operationArgs)).toEqual(first);
 });
+
+it("authorizes an attachment before it has a configuration or a schedule", async () => {
+  const h = await authorizationFixture();
+  const args = { ...operationArgs, operationId: null };
+  await h.t.run((ctx) =>
+    ctx.db.insert("renewalOperationGrants", {
+      ...h.operation,
+      operationId: null,
+      providerScope: { ...h.operation.providerScope, scheduleId: null },
+    }),
+  );
+  const granted = await h.authenticated.query(observe, args);
+  expect(granted).toMatchObject({
+    operationId: null,
+    providerScope: { scheduleId: null },
+  });
+  expect(
+    captureReaderAuthorization(
+      granted,
+      args,
+      subject.tokenIdentifier,
+      Date.now(),
+    ).providerScope.scheduleId,
+  ).toBeNull();
+  // That grant does not extend to a later configuration operation.
+  expect(await h.authenticated.query(observe, operationArgs)).toBeNull();
+});
+
+it("denies a configuration grant that names no schedule", async () => {
+  const h = await authorizationFixture();
+  await h.t.run((ctx) =>
+    ctx.db.insert("renewalOperationGrants", {
+      ...h.operation,
+      providerScope: { ...h.operation.providerScope, scheduleId: null },
+    }),
+  );
+  expect(await h.authenticated.query(observe, operationArgs)).toBeNull();
+});

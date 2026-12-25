@@ -1027,7 +1027,7 @@ if (observed.status === "effective") {
 
 | `status`              | What Stripe confirmed                                                                                                                                                                       |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `none`                | No attachment receipt is retained, and the original subscription has no schedule and still bills the original item and price.                                                               |
+| `none`                | No attachment receipt is retained, and the original subscription is active, has no schedule and still bills the original item, price and paid period.                                       |
 | `attached_incomplete` | The acknowledged schedule still has only the current paid phase. No target price is configured.                                                                                             |
 | `pending`             | The original price is still current, and the acknowledged target phase starts at the paid period end.                                                                                       |
 | `effective`           | The target phase is current, one subscription item bills the target price for exactly that period, every retained setting matches, and the renewal invoice belongs to that item and period. |
@@ -1057,6 +1057,8 @@ read, and safe `diagnostics` for a failed Stripe request. Common `unknown` reaso
 - `provider_read_failed`: a Stripe request failed. Observe again later.
 - `schedule_canceled`, `schedule_released`, `schedule_completed`: the schedule has
   ended. Its status alone does not prove which price took effect.
+- `subscription_not_active`, `original_period_changed`: without an attachment
+  receipt, the subscription is not `active` or has left the original paid period.
 - `renewal_invoice_not_correlated`: the target price is current, but its renewal
   invoice is not proven yet.
 - `terminal_completion_unproven`, `incomplete_material`: a required fact is missing
@@ -1100,7 +1102,8 @@ read. Its arguments add `capability`, `originalInvoiceId`, `currentInvoiceId` an
 
 Pass `retainWitness: { witnessId, retentionQuery }` to store the complete evidence
 when, and only when, the result is `effective`. The result then has a `witness`
-with status `retained`, `not_retained` or `conflict`. Save the retained `scope`,
+with status `retained`, `not_retained` or `conflict`. Retention also needs a
+configuration operation that was attempted. Save the retained `scope`,
 `witnessRowId` and `payloadBinding` in your app; your read query returns them later.
 
 ```ts
@@ -1127,6 +1130,7 @@ show all four permissions.
 
 Observation covers the replacements that attachment and configuration support:
 platform test mode, API version `2026-09-30.endive`, classic billing, an unchanged
-cadence, no discounts and anchors on day 1 to 28. The acknowledged target end must
-be exactly one billing interval after the boundary in UTC; otherwise the result is
-`unknown`. Reads are sequential, so another writer can change Stripe between them.
+cadence, no discounts and month or year anchors on day 1 to 28. For `pending`, and
+for `effective` once a configure response is retained, the boundary must be on the
+billing anchor's cycle and the acknowledged target end exactly one billing period
+later in UTC. Otherwise the result is `unknown`. Reads are sequential, so another writer can change Stripe between them.

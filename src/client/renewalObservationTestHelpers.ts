@@ -66,6 +66,7 @@ export async function observationFixture(
   const host: Data = {
     tokenIdentifier: viewer.tokenIdentifier,
     revision: 1,
+    invoiceRevision: 1,
     scope: null,
     invoices: true,
     retain: true,
@@ -177,7 +178,13 @@ export async function observationFixture(
             : null,
         ),
         invoices: query("invoices", (args) =>
-          host.invoices ? { ...args, ...grantOf(host) } : null,
+          host.invoices
+            ? {
+                ...args,
+                ...grantOf(host),
+                authorizationRevision: host.invoiceRevision,
+              }
+            : null,
         ),
         retain: query("retain", (args) =>
           host.retain ? { ...args, ...grantOf(host) } : null,

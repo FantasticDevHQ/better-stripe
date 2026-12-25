@@ -129,6 +129,29 @@ describe("same-cadence target duration", () => {
       },
     ],
     ["an unknown interval", { interval: "fortnight" }],
+    ["an anchor after the boundary", { anchor: "2027-01-15T10:30:00Z" }],
+    [
+      "a boundary inside a quarterly cycle",
+      { count: 3, end: "2026-05-15T10:30:00Z" },
+    ],
+    [
+      "a boundary inside a biennial cycle",
+      {
+        interval: "year",
+        count: 2,
+        anchor: "2025-02-15T10:30:00Z",
+        end: "2028-02-15T10:30:00Z",
+      },
+    ],
+    [
+      "a boundary inside a biweekly cycle",
+      {
+        interval: "week",
+        count: 2,
+        anchor: "2026-02-08T10:30:00Z",
+        end: "2026-03-01T10:30:00Z",
+      },
+    ],
   ])("does not prove %s", (_, terms) => {
     expect(calendarPending(state({ ...month, ...terms }))).toBe(false);
   });
@@ -140,6 +163,43 @@ describe("same-cadence target duration", () => {
   ])("does not prove %s", (_, profile) => {
     const input = state(month);
     Object.assign(input.desired.profile, profile);
+    expect(calendarPending(input)).toBe(false);
+  });
+
+  it.each([
+    [{}, true],
+    [{ hour: 10, minute: 30, second: 0 }, true],
+    [{ day_of_month: 20 }, false],
+    [{ month: 6 }, false],
+    [{ hour: 0 }, false],
+  ])("compares a configured anchor %j with the billing anchor", (part, ok) => {
+    const input = state(month);
+    const config = {
+      day_of_month: 15,
+      month: null,
+      hour: null,
+      minute: null,
+      second: null,
+      ...part,
+    };
+    input.originalSub.billing_cycle_anchor_config = config;
+    input.sub.billing_cycle_anchor_config = config;
+    expect(calendarPending(input)).toBe(ok);
+  });
+
+  it("does not prove a period without the anchor config field", () => {
+    const input = state(month);
+    delete input.sub.billing_cycle_anchor_config;
+    expect(calendarPending(input)).toBe(false);
+  });
+
+  it.each([
+    [NaN, utc(month.anchor)],
+    [-1, utc(month.anchor)],
+    [utc(month.anchor), utc(month.anchor) - 60],
+  ])("does not accept malformed trial times %#", (start, end) => {
+    const input = state(month);
+    Object.assign(input.sub, { trial_start: start, trial_end: end });
     expect(calendarPending(input)).toBe(false);
   });
 

@@ -128,7 +128,11 @@ export type RenewalWitnessRetention =
       scope: RenewalWitnessScope;
     }
   | { status: "conflict"; reason: "identity_changed" }
-  | { status: "not_retained"; reason: "not_effective" };
+  | {
+      status: "not_retained";
+      /** Evidence is stored only for an attempted configuration operation. */
+      reason: "not_effective" | "configuration_not_attempted";
+    };
 export type RenewalProviderDiagnostics = {
   type?: string;
   code?: string;

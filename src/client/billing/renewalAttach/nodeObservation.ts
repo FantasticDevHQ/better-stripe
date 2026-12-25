@@ -63,11 +63,18 @@ function identityOf(
     observedAt,
   };
 }
-function retentionOf(output: Fresh): RenewalWitnessRetention {
+function retentionOf(
+  output: Fresh,
+  effective: boolean,
+): RenewalWitnessRetention {
   const { witnessRetention: retention } = output as {
     witnessRetention?: WitnessRetentionOutcome | null;
   };
-  if (!retention) return { status: "not_retained", reason: "not_effective" };
+  if (!retention)
+    return {
+      status: "not_retained",
+      reason: effective ? "configuration_not_attempted" : "not_effective",
+    };
   if (retention.status === "conflict") return retention;
   const d = retention.descriptor;
   return {
@@ -203,15 +210,18 @@ export const nodeObservation: ObservationExecutor = Object.freeze({
           ...identity,
         };
       }
+      const state = classify(output);
       return {
-        ...classify(output),
+        ...state,
         ...identityOf(
           operations,
           output.history.record.configuration.preparation.expected,
           output.history.attachmentReceipt.scheduleId,
           output.observedAt,
         ),
-        ...(retainWitness ? { witness: retentionOf(output) } : {}),
+        ...(retainWitness
+          ? { witness: retentionOf(output, state.status === "effective") }
+          : {}),
       } satisfies ObserveRenewalPriceReplacementResult;
     } catch (error) {
       return failure(attachmentOperationId, error);

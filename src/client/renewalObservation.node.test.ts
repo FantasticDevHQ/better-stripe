@@ -144,6 +144,20 @@ describe("provider-confirmed states", () => {
 
   it.each([
     ["status", "canceled", "unknown", "subscription_not_active"],
+    ["status", "past_due", "unknown", "subscription_not_active"],
+    ["status", "paused", "unknown", "subscription_not_active"],
+    ["status", "trialing", "unknown", "subscription_not_active"],
+    [
+      "customer",
+      {
+        id: "cus_buyer",
+        object: "customer",
+        livemode: false,
+        deleted: true,
+      },
+      "conflict",
+      "provider_identity_conflict",
+    ],
     ["customer", "cus_other", "conflict", "provider_identity_conflict"],
     [
       "items",
@@ -152,7 +166,7 @@ describe("provider-confirmed states", () => {
       "unsupported_provider_material",
     ],
   ])(
-    "does not report none when %s differs",
+    "does not report none when %s is %j",
     async (key, value, status, reason) => {
       await observationFixture(async (h) => {
         h.provider.live = true;
@@ -169,6 +183,20 @@ describe("provider-confirmed states", () => {
       expect(await h.observe()).toMatchObject({
         status: "conflict",
         reason: "original_item_changed",
+      });
+    });
+  });
+
+  it("does not report none for a later paid period", async () => {
+    await observationFixture(async (h) => {
+      h.provider.live = true;
+      Object.assign(h.provider.subscription.items.data[0], {
+        current_period_start: h.terms.boundary,
+        current_period_end: h.terms.targetEnd,
+      });
+      expect(await h.observe()).toMatchObject({
+        status: "unknown",
+        reason: "original_period_changed",
       });
     });
   });
@@ -271,6 +299,22 @@ describe("host authorization", () => {
     });
   });
 
+  it("refuses a stale invoice grant revision", async () => {
+    await observationFixture(async (h) => {
+      await h.attach();
+      await h.configure();
+      h.renew();
+      let asked = 0;
+      h.host.onCall = (name: string) => {
+        if (name === "invoices" && ++asked === 2) h.host.invoiceRevision = 2;
+      };
+      expect(await h.observe()).toMatchObject({
+        status: "refused",
+        reason: "authorization_changed",
+      });
+    });
+  });
+
   it("refuses live keys and invalid options before the host is asked", async () => {
     await observationFixture(async (h) => {
       const live = new BetterStripe(components.betterStripe, {
@@ -329,6 +373,22 @@ describe("historical witness", () => {
         witness: { status: "not_retained", reason: "not_effective" },
       });
       expect(h.host.calls).not.toContain("retain");
+    });
+  });
+
+  it("says why an effective result without a configuration attempt is not retained", async () => {
+    await observationFixture(async (h) => {
+      await h.attach();
+      await h.prepareConfigure();
+      h.provider.schedule = structuredClone(h.provider.configured);
+      h.renew();
+      expect(await h.retain()).toMatchObject({
+        status: "effective",
+        witness: {
+          status: "not_retained",
+          reason: "configuration_not_attempted",
+        },
+      });
     });
   });
 

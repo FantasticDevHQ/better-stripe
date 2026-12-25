@@ -18,6 +18,7 @@ export type UnattachedReading =
         | "subscription_not_active"
         | "provider_identity_conflict"
         | "original_item_changed"
+        | "original_period_changed"
         | "unsupported_provider_material";
       diagnostics?: Diagnostics;
       observedAt: number;
@@ -26,9 +27,16 @@ const method = Object.getOwnPropertyDescriptor(
   Stripe.prototype,
   "rawRequest",
 )?.value;
-const ENDED = ["canceled", "incomplete", "incomplete_expired", "unpaid"];
-const reference = (value: unknown) =>
-  typeof value === "string" ? value : object(value).id;
+/** An ID, or an expanded resource of the expected kind and mode. */
+function reference(value: unknown, kind: string, livemode: boolean) {
+  if (typeof value === "string") return value;
+  const expanded = object(value);
+  return expanded.object === kind &&
+    expanded.livemode === livemode &&
+    expanded.deleted !== true
+    ? expanded.id
+    : null;
+}
 
 function classify(body: unknown, operation: UnattachedOperation) {
   const { expected, customerId } = operation,
@@ -38,13 +46,11 @@ function classify(body: unknown, operation: UnattachedOperation) {
     subscription.object !== "subscription" ||
     subscription.livemode !== expected.livemode ||
     subscription.customer_account !== expected.customerAccountId ||
-    reference(subscription.customer) !== customerId
+    reference(subscription.customer, "customer", expected.livemode) !==
+      customerId
   )
     return ["conflict", "provider_identity_conflict"] as const;
-  if (
-    typeof subscription.status !== "string" ||
-    ENDED.includes(subscription.status)
-  )
+  if (subscription.status !== "active" || subscription.deleted === true)
     return ["unknown", "subscription_not_active"] as const;
   // An observed schedule without a retained receipt is never adopted.
   if (subscription.schedule !== null)
@@ -54,13 +60,22 @@ function classify(body: unknown, operation: UnattachedOperation) {
   const items = object(subscription.items);
   if (!Array.isArray(items.data) || items.has_more !== false)
     return ["unknown", "unsupported_provider_material"] as const;
-  const item: unknown = items.data[0];
+  if (items.data.length !== 1)
+    return ["conflict", "original_item_changed"] as const;
+  const item = object(items.data[0]);
   if (
-    items.data.length !== 1 ||
-    object(item).id !== expected.itemId ||
-    reference(object(item).price) !== expected.currentPriceId
+    item.id !== expected.itemId ||
+    item.subscription !== expected.subscriptionId ||
+    reference(item.price, "price", expected.livemode) !==
+      expected.currentPriceId
   )
     return ["conflict", "original_item_changed"] as const;
+  // The returned boundary belongs to this paid period only.
+  if (
+    item.current_period_start !== expected.periodStart ||
+    item.current_period_end !== expected.periodEnd
+  )
+    return ["unknown", "original_period_changed"] as const;
   return ["none", null] as const;
 }
 /** One authorized GET of the original subscription. Nothing else is looked up. */

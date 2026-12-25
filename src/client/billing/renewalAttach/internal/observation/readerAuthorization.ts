@@ -37,8 +37,9 @@ export function refusing<T>(reason: ObservationRefusalReason, check: () => T) {
     return check();
   } catch (error) {
     if (
-      error instanceof Error &&
-      error.message === "OBSERVATION_HISTORY_READER_EXPIRED"
+      error instanceof ObservationRefusal ||
+      (error instanceof Error &&
+        error.message === "OBSERVATION_HISTORY_READER_EXPIRED")
     )
       throw error;
     throw new ObservationRefusal(reason, error);

@@ -202,8 +202,9 @@ complete original configuration and the maintained full historical baseline.
 That baseline alone can agree on an arbitrary future end, so this profile also
 requires an independent requested-duration predicate: the existing narrow UTC
 weekly rule, or, for a classic, unchanged cadence with an `automatic` anchor, one
-exact UTC interval from the boundary. Month and year intervals need a boundary on
-the billing anchor's day and time, on day 28 or earlier. Month-end anchors and other
+exact UTC billing period from the boundary. The boundary must be a whole number of
+billing periods after the anchor, an anchor config must agree with that anchor, and
+month and year boundaries must be on day 28 or earlier. Month-end anchors and other
 unproven calendar durations remain `unknown`. Without a configure receipt, only the
 weekly rule applies. Completed schedules also accept only the weekly rule.
 The analyzer has no public SDK export or provider transport of its own; the public

@@ -29,14 +29,15 @@ export async function operationGrant(
   args: {
     componentScope: string;
     parentOperationId: string;
-    operationId: string;
+    operationId: string | null;
   },
 ) {
   const user = await historyActor(ctx);
   if (
-    ![args.componentScope, args.parentOperationId, args.operationId].every(
-      (value) => validText(value),
-    )
+    ![args.componentScope, args.parentOperationId].every((value) =>
+      validText(value),
+    ) ||
+    (args.operationId !== null && !validText(args.operationId))
   )
     return null;
   const rows = await ctx.db
@@ -59,8 +60,11 @@ export async function operationGrant(
       grant.providerScope.customerAccountId,
       grant.providerScope.customerId,
       grant.providerScope.subscriptionId,
-      grant.providerScope.scheduleId,
-    ].every((value) => validText(value))
+    ].every((value) => validText(value)) ||
+    // Only an attachment without a receipt has no schedule to authorize.
+    (grant.providerScope.scheduleId === null
+      ? grant.operationId !== null
+      : !validText(grant.providerScope.scheduleId))
   )
     return null;
   return grant;
@@ -74,7 +78,7 @@ export function sameProvider(
     customerAccountId: string;
     customerId: string;
     subscriptionId: string;
-    scheduleId: string;
+    scheduleId: string | null;
   },
   b: typeof a,
 ) {

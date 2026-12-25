@@ -229,7 +229,11 @@ export function createWitnessAuthorization(
             ),
           );
         }
-        if (grant) matchConfigureDATA(data, grant);
+        const initial = grant;
+        if (initial)
+          refusing("authorization_changed", () =>
+            matchConfigureDATA(data, initial),
+          );
         else {
           grant = freeze(data);
           expiry = data.expiresAtMs;

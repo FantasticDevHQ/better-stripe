@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import { internalQuery } from "../_generated/server";
 import {
-  operationFields,
+  observationFields,
   observationSnapshot,
   invoiceFields,
   invoiceSnapshot,
@@ -20,7 +20,7 @@ import {
 } from "./authorization";
 
 export const observe = internalQuery({
-  args: operationFields,
+  args: observationFields,
   returns: v.union(v.null(), observationSnapshot),
   handler: async (ctx, args) => {
     const grant = await operationGrant(ctx, args);

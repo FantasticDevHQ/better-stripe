@@ -142,7 +142,11 @@ export function createInvoiceAuthorization(
             Number.isSafeInteger(data.expiresAtMs) &&
             data.expiresAtMs > state.check().wallMs,
         );
-        if (grant) matchConfigureDATA(reply, grant);
+        const initial = grant;
+        if (initial)
+          refusing("authorization_changed", () =>
+            matchConfigureDATA(reply, initial),
+          );
         else {
           grant = data;
           expiresAt = data.expiresAtMs;

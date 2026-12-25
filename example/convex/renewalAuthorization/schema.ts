@@ -1,8 +1,8 @@
 import { defineTable } from "convex/server";
 import { v } from "convex/values";
 import {
-  operationFields,
-  providerScope,
+  observationFields,
+  observedProviderFields,
   storedPermission,
   storedInvoicePermission,
   witnessScope,
@@ -14,8 +14,11 @@ export const renewalAuthorizationTables = {
   renewalOperationGrants: defineTable({
     userId: v.id("users"),
     tokenIdentifier: v.string(),
-    ...operationFields,
-    providerScope,
+    ...observationFields,
+    providerScope: v.object({
+      ...observedProviderFields,
+      customerId: v.string(),
+    }),
     observation: v.union(v.null(), storedPermission),
     invoice: v.union(v.null(), storedInvoicePermission),
   }).index("by_user_and_operation", [

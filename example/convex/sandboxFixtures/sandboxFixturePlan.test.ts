@@ -1,3 +1,4 @@
+import { throwFinancialOutcome } from "@fantastic.dev/better-stripe";
 import { expect, it } from "vitest";
 import {
   SANDBOX_DISPUTES,
@@ -47,4 +48,28 @@ it("waits up to five minutes for asynchronous recipient verification without ret
     shouldRetryFixtureStep("Stripe's test dispute is not ready yet.", 12),
   ).toBe(false);
   expect(shouldRetryFixtureStep("Invalid Stripe API key", 0)).toBe(false);
+});
+it("waits for a pending payment fee but stops on outcomes that need review", async () => {
+  const { shouldRetryFixtureStep } = await import("./plan");
+  const failure = (outcome: Parameters<typeof throwFinancialOutcome>[0]) => {
+    try {
+      throwFinancialOutcome(outcome);
+    } catch (error) {
+      return error;
+    }
+  };
+  const pending = failure({
+    status: "not_ready",
+    reason: "fee_pending",
+    retryable: true,
+  });
+  expect(shouldRetryFixtureStep(pending, 0)).toBe(true);
+  expect(shouldRetryFixtureStep(pending, 11)).toBe(true);
+  expect(shouldRetryFixtureStep(pending, 12)).toBe(false);
+  expect(
+    shouldRetryFixtureStep(
+      failure({ status: "conflict", reason: "scope_busy", retryable: false }),
+      0,
+    ),
+  ).toBe(false);
 });

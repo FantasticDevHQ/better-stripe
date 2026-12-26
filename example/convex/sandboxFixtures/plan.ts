@@ -1,3 +1,5 @@
+import { readFinancialOutcomeError } from "@fantastic.dev/better-stripe";
+
 export const FIXTURE_VERSION = "betterstripe_sandbox_v1";
 export const FIXTURE_SELLERS = [
   "jordan@example.com",
@@ -100,8 +102,22 @@ export const STORE_CATALOGS: Record<string, StoreCatalog> = {
   },
 };
 
-/** Stripe activates fresh test recipients asynchronously. Keep this wait bounded. */
-export function shouldRetryFixtureStep(message: string, attempts: number) {
+/** The one-line form of a step failure, as shown on the setup page. */
+export function fixtureStepMessage(error: unknown) {
+  return (error instanceof Error ? error.message : String(error)).split(
+    "\n",
+  )[0];
+}
+
+/**
+ * Stripe activates fresh test recipients and reports payment fees
+ * asynchronously. Keep these waits bounded.
+ */
+export function shouldRetryFixtureStep(error: unknown, attempts: number) {
+  // Conflicts and unknown writes need review, so only "not_ready" may retry.
+  const outcome = readFinancialOutcomeError(error);
+  if (outcome) return outcome.status === "not_ready" && attempts < 12;
+  const message = fixtureStepMessage(error);
   const limit = /recipient transfers are not ready yet/i.test(message)
     ? 60
     : 12;

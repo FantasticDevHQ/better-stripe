@@ -283,7 +283,8 @@ instead of writing twice. If the first request never arrived, this one is the wr
   `firstDispatchedAt`, when that request can no longer be running. It closes one
   minute before the key is 24 hours old or the paid period ends, whichever is first.
 - **Only for unchanged terms.** The SDK rereads the subscription, prices and customer
-  first. Changed terms or a failed read stop the call without using the replay.
+  first. Changed terms or a failed read stop the call without using the replay. New invoices
+  for other purchases do not count as a change.
 
 | Result of the replay                            | Meaning                                                                                      |
 | ----------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -338,5 +339,9 @@ explains how to open it.
 
 The automated tests run the real app, component and SDK against a **simulated**
 Stripe. They cover a complete renewal to another product, a refusal and an unknown
-result. Replay is covered by the SDK tests, not by the example page. They do not prove how Stripe itself behaves; run the change in your own
+result. They do not prove how Stripe itself behaves; run the change in your own
 sandbox, with a test clock, before you rely on it.
+
+Reading the retained status and replaying are tested in the SDK instead, against
+answers recorded from a Stripe sandbox: acknowledged, refused, applied but lost, and
+never received, for both stages.

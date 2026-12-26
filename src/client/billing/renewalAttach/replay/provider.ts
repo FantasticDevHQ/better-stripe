@@ -62,6 +62,20 @@ type Bundle = {
   wireTargetPrice: unknown;
   wireBillingCustomer: unknown;
 };
+/**
+ * Stripe counts every new invoice of the customer here, also for unrelated
+ * purchases since the original request. No other customer field may differ.
+ */
+function withRetainedInvoiceCounter(fresh: unknown, retained: unknown) {
+  const field = "next_invoice_sequence";
+  const before = (retained as Record<string, unknown>)[field],
+    now = (fresh as Record<string, unknown>)[field];
+  return Number.isSafeInteger(before) &&
+    Number.isSafeInteger(now) &&
+    Number(now) > Number(before)
+    ? { ...(fresh as Record<string, unknown>), [field]: before }
+    : fresh;
+}
 async function matchesRetained(
   record: ReplayRecord,
   bundle: Bundle,
@@ -70,6 +84,10 @@ async function matchesRetained(
 ) {
   const prepared = await prepareRenewalPriceReplacementV2(
     preparationOf(record),
+  );
+  const billingCustomer = withRetainedInvoiceCounter(
+    bundle.wireBillingCustomer,
+    prepared.providerSnapshot.billingCustomer,
   );
   const { schedule: attached } = bundle.wireSubscription;
   // Configure changes only the acknowledged schedule. For attach, any schedule is
@@ -86,7 +104,7 @@ async function matchesRetained(
       observedAt,
       freshSubscription: bundle.wireSubscription,
       targetPrice: bundle.wireTargetPrice,
-      billingCustomer: bundle.wireBillingCustomer,
+      billingCustomer,
     },
     prepared,
     scheduleId,
@@ -110,7 +128,7 @@ async function matchesRetained(
       schedule,
       subscription: bundle.wireSubscription,
       targetPrice: bundle.wireTargetPrice,
-      billingCustomer: bundle.wireBillingCustomer,
+      billingCustomer,
       coupons: [],
     },
   } as Parameters<typeof inspectRenewalScheduleMaterialV2>[0]);

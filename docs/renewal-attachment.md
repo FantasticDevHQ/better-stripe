@@ -179,3 +179,16 @@ Cleanup is separate from the operation: it releases only an acknowledged fixture
 schedule, cancels the fixture subscription, archives the fixture catalog and
 closes the test buyer. An unresolved schedule outcome is held for investigation;
 cleanup failure fails the probe. The method itself never performs rollback writes.
+
+### Replay recording
+
+`scripts/renewal-replay-sandbox.test.mjs` uses the same key and runs every prior
+outcome of both steps against real Stripe, then replays the lost ones. It waits two
+minutes for the replay window. It replaces the identifiers in Stripe's answers and
+writes `scripts/fixtures/renewal-replay-recording.json`, which
+`scripts/renewal-replay-recorded.test.mjs` plays back without a key in every test run.
+Record again when the requests or the API version change:
+
+```sh
+pnpm exec vitest run --project scripts scripts/renewal-replay-sandbox.test.mjs --maxWorkers=1 --silent=false
+```

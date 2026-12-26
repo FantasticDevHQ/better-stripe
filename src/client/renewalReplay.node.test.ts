@@ -1,6 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import { components } from "../../example/convex/_generated/api.js";
 import { BetterStripe } from "./node.js";
+import { declaredInputs } from "./billing/renewalAttach/internal/test-fixtures/attachEntries.js";
 import { attachmentFixture } from "./renewalAttachmentTestHelpers.js";
 import {
   applied,
@@ -35,6 +36,27 @@ it.each([
     });
   });
 });
+
+it.each(["attach", "configure"] as const)(
+  "does not replay %s while a customer setting differs",
+  async (stage) => {
+    await interrupted(stage, LOST, async (h) => {
+      const customer = structuredClone(
+        declaredInputs("PUBLIC-ATTACH").original.originalBundle
+          .wireBillingCustomer,
+      ) as Data;
+      h.f.provider.reply = ({ path }: Data) =>
+        path.startsWith("/v1/customers/") ? customer : undefined;
+      const { balance } = customer;
+      customer.balance = -500;
+      expect(await h.replay()).toMatchObject({
+        reason: "provider_state_changed",
+      });
+      customer.balance = balance;
+      expect(await h.replay()).toMatchObject({ replayed: true });
+    });
+  },
+);
 
 it("refuses a schedule that is neither the baseline nor this change", async () => {
   await interrupted("configure", LOST, async (h) => {

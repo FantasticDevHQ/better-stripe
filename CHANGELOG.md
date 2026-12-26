@@ -28,15 +28,13 @@
 
 ## [0.126.0](https://github.com/FantasticDevHQ/better-stripe/compare/v0.125.3...v0.126.0) (2026-12-26)
 
-
 ### Features
 
-* **renewal:** BTS-383 recover renewal operations after a restart ([#543](https://github.com/FantasticDevHQ/better-stripe/issues/543)) ([0f9367c](https://github.com/FantasticDevHQ/better-stripe/commit/0f9367cb535bc80578ac97cb6c6cfea846c2bf11))
-
+- **renewal:** recover renewal operations after a restart ([#543](https://github.com/FantasticDevHQ/better-stripe/issues/543)) ([0f9367c](https://github.com/FantasticDevHQ/better-stripe/commit/0f9367cb535bc80578ac97cb6c6cfea846c2bf11))
 
 ### Documentation
 
-* **release:** BTS-382 list every required check on main ([#550](https://github.com/FantasticDevHQ/better-stripe/issues/550)) ([8d82b33](https://github.com/FantasticDevHQ/better-stripe/commit/8d82b33308537471e0f01c176a8b9f350f915c3c))
+- **release:** list every required check on main ([#550](https://github.com/FantasticDevHQ/better-stripe/issues/550)) ([8d82b33](https://github.com/FantasticDevHQ/better-stripe/commit/8d82b33308537471e0f01c176a8b9f350f915c3c))
 
 ## [0.125.3](https://github.com/FantasticDevHQ/better-stripe/compare/v0.125.2...v0.125.3) (2026-12-26)
 

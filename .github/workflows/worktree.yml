@@ -2,16 +2,11 @@ name: Worktree toolkit
 on:
   push:
     branches: [main]
+  # No `paths:` filter: this check is required on main, and a workflow that never
+  # starts leaves a required check pending forever. The `scope` step below skips the
+  # expensive work and still reports success.
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
-    paths:
-      - "scripts/worktree/**"
-      - "scripts/worktree.config.json"
-      - "scripts/worktree.mjs"
-      - "example/convex/**"
-      - "pnpm-lock.yaml"
-      - "package.json"
-      - ".github/workflows/worktree.yml"
   workflow_dispatch:
 permissions:
   contents: read

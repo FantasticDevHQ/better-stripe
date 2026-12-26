@@ -126,9 +126,14 @@ TMPDIR=/tmp NODE_OPTIONS=--max-old-space-size=512 pnpm exec vitest run --project
 `Repository quality gates` requires successful full check:all, Shadscan, codegen
 and standalone Node test jobs. Failure, cancellation or skipping any dependency
 fails the aggregate. The original `ci` status remains available.
-`Real app backend isolation` runs two real example backends. Both use UbiCloud
-Linux. `PR standard` is the commit status published by the metadata enforcer,
-which executes only trusted base code with its write token. That context becomes
-available only after the workflow and scripts land on base. The coordinator
-configures required statuses after activation; merging this PR does not itself
-change branch protection. Preserve existing required checks and review policies.
+`Real app backend isolation` starts on every ready pull request. It runs two real
+example backends when worktree, example Convex, dependency or workflow files change,
+and otherwise reports success without running them. Do not add a `paths:` filter to
+its trigger: a required check that never starts blocks the pull request forever.
+Both use GitHub-hosted Linux runners.
+
+`PR standard` is the commit status published by the metadata enforcer, which
+executes only trusted base code with its write token. The workflow skips pull
+requests from forks, whose token is read-only, so the status is not published there.
+For a fork pull request, a maintainer runs the `PR standard` workflow manually on
+`main` with the pull request number to publish it, again after each new push.

@@ -26,6 +26,13 @@
 - Remove internal tracker references from public documentation and add a
   regression check that prevents their reintroduction.
 
+## [0.126.1](https://github.com/FantasticDevHQ/better-stripe/compare/v0.126.0...v0.126.1) (2026-12-26)
+
+
+### Bug Fixes
+
+* BTS-381 correct the sandbox guide and finish example seeding ([#549](https://github.com/FantasticDevHQ/better-stripe/issues/549)) ([3e8e7ce](https://github.com/FantasticDevHQ/better-stripe/commit/3e8e7ce5426efb6d01d75faad27150b0b87880b0))
+
 ## [0.126.0](https://github.com/FantasticDevHQ/better-stripe/compare/v0.125.3...v0.126.0) (2026-12-26)
 
 ### Features

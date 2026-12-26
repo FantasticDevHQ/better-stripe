@@ -80,6 +80,20 @@ account may have incomplete settings; verify Accounts v2, Connect and payout tes
 flows in the new sandbox before considering the full example ready. The dedicated
 account structure alone does not prove that each product capability is available.
 
+The full example seed creates recipient accounts for which the platform collects
+losses. Before seeding, the account owner must review and acknowledge the
+responsibilities for managing losses in that sandbox's Connect platform profile.
+Use the account ID that registration prints, so the page opens for the right
+sandbox:
+
+```text
+https://dashboard.stripe.com/<account-id>/test/settings/connect/platform-profile
+```
+
+Without this step, Seed Data stops with
+`account_creation_liability_unacknowledged`. Afterwards, select Seed Data again to
+resume.
+
 Source: [manage account sandboxes](https://docs.stripe.com/sandboxes/dashboard/manage),
 checked 2026-11-04. Dashboard options depend on your role and account configuration.
 
@@ -90,9 +104,11 @@ its full **test secret key**, which starts with `sk_test_`. Use the key from thi
 specific sandbox, not its live parent or a shared test-mode workspace. The key's
 prefix alone cannot prove which environment you selected.
 
-Run this command from BetterStripe in an interactive terminal:
+Run these commands from BetterStripe in an interactive terminal. Registration uses
+the installed Stripe SDK, so a fresh checkout needs its dependencies first:
 
 ```sh
+pnpm install --frozen-lockfile
 node scripts/example/sandbox-pool-cli.mjs register --name betterstripe-dev-a
 ```
 
@@ -131,10 +147,12 @@ local registration command cannot check another machine's pool.
 
 ## Use the example profile
 
-Stop an already running worktree before setup:
+If this worktree is already set up and running, stop it first with
+`pnpm worktree:stop`. In a new checkout, skip that command: it exits with an error
+until setup has run. Install the Stripe CLI as described in
+[Managed webhook listeners](#managed-webhook-listeners) before the start command.
 
 ```sh
-pnpm worktree:stop
 pnpm worktree:setup --profile example
 pnpm worktree:start --profile example --frontend
 ```
@@ -159,9 +177,9 @@ required full gates and library build run on UbiCloud CI.
 ## Managed webhook listeners
 
 Install the [Stripe CLI](https://docs.stripe.com/cli/install) before starting the
-example profile. The listener flags were checked with CLI 1.55.6. If `stripe` is
-not on PATH, set `STRIPE_CLI` to its absolute executable path. No Stripe CLI login
-is required: the service uses the leased key and an explicit private CLI config.
+example profile. The listener flags were checked with CLI 1.57.0. If `stripe` is
+not on PATH, set `STRIPE_CLI` to its absolute executable path for every start.
+No Stripe CLI login is required: the service uses the leased key and an explicit private CLI config.
 Inherited Stripe account, key and API override variables are removed from listener
 environments so they cannot select another sandbox.
 
@@ -196,6 +214,12 @@ the sandbox lease and private configuration. Restart reuses the same sandbox and
 imports the current listener secrets again. Repeated start while the supervisor is
 active reuses it. These controls do not create Dashboard webhook destinations or
 delete remote Stripe resources.
+
+In Admin Setup, skip **Setup Webhooks**. That step registers Dashboard destinations
+for a public deployment URL and fails for a local worktree address. Both
+destinations show **Not found** while the managed listeners are working. Check that
+both webhook secrets show **Set** instead. `STRIPE_PUBLISHABLE_KEY` shows **Not set**
+unless you add one; server-side Checkout does not need it.
 
 Fixture tests verify local process ownership, import ordering, failure handling,
 restart and separate worktree secrets. They do not establish successful real Stripe

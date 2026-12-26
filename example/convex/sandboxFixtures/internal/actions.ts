@@ -20,6 +20,7 @@ import {
   SANDBOX_REFUNDS,
   SANDBOX_SALES,
   fixtureKey,
+  fixtureStepMessage,
   shouldRetryFixtureStep,
 } from "../plan";
 
@@ -426,15 +427,12 @@ export const step = internalAction({
           },
         );
     } catch (error) {
-      const message = (
-        error instanceof Error ? error.message : String(error)
-      ).split("\n")[0];
-      const retry = shouldRetryFixtureStep(message, job.attempts);
+      const retry = shouldRetryFixtureStep(error, job.attempts);
       await ctx.runMutation(
         internal.sandboxFixtures.state.internal.mutations.failure,
         {
           ...args,
-          error: message,
+          error: fixtureStepMessage(error),
           retry,
         },
       );

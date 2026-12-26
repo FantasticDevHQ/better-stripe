@@ -28,10 +28,9 @@
 
 ## [0.125.3](https://github.com/FantasticDevHQ/better-stripe/compare/v0.125.2...v0.125.3) (2026-12-26)
 
-
 ### Continuous Integration
 
-* **worktree:** BTS-382 always report the backend isolation check ([#548](https://github.com/FantasticDevHQ/better-stripe/issues/548)) ([9975139](https://github.com/FantasticDevHQ/better-stripe/commit/99751391020c071c6f1b6fcb82fd88fecbf618a7))
+- **worktree:** always report the backend isolation check ([#548](https://github.com/FantasticDevHQ/better-stripe/issues/548)) ([9975139](https://github.com/FantasticDevHQ/better-stripe/commit/99751391020c071c6f1b6fcb82fd88fecbf618a7))
 
 ## [0.125.2](https://github.com/FantasticDevHQ/better-stripe/compare/v0.125.1...v0.125.2) (2026-12-25)
 

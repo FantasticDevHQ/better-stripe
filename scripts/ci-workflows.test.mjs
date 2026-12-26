@@ -86,6 +86,18 @@ describe("CI workflow guardrails (BTS-394)", () => {
     expect(worktree).not.toContain("ubicloud-");
   });
 
+  it("starts worktree.yml on every PR so its required check always reports", () => {
+    const worktree = readWorkflow("worktree.yml");
+    const triggers = worktree.slice(
+      worktree.indexOf("\non:"),
+      worktree.indexOf("\npermissions:"),
+    );
+
+    expect(triggers).toContain("pull_request:");
+    expect(triggers).not.toMatch(/^\s+paths(-ignore)?:/m);
+    expect(worktree).toContain("name: Real app backend isolation");
+  });
+
   it("avoids blocked pull_request_target while preserving trusted-base checkout in pr-standard workflows", () => {
     const prStandard = readWorkflow("pr-standard.yml");
     const prStandardRerun = readWorkflow("pr-standard-rerun.yml");

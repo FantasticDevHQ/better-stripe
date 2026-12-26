@@ -24,7 +24,8 @@ no subscription, item or inherited customer discounts. It makes at most one
 creation POST per original operation. Outcomes are `attached_incomplete`,
 `not_dispatched`, `conflict`, `timeout` or `unknown`. A timeout retains an
 explicitly unknown outcome. Attachment does not configure a future
-price. There are no automatic retries or restart recovery. See the
+price. There are no automatic retries. A lost result can be
+[replayed once](#replay-a-retained-renewal-operation). See the
 [attachment guide](renewal-attachment.md) for preparation, authorization,
 readback, fixed deadlines and concurrent-writer limits.
 
@@ -1048,8 +1049,46 @@ non-null `application_fee_percent` including zero, non-null schedule default sou
 and unknown phase/default fields. Supported settings must pass lossless mapping
 and inheritance checks. See [configuration and detailed limits](./renewal-configuration.md)
 for host authorization, identity retention, supported inactive defaults, journal
-readback and unknown/timeout rules. Restart recovery and replay are outside this
-public API.
+readback and unknown/timeout rules.
+
+### Replay a retained renewal operation
+
+`BetterStripe` from `@fantastic.dev/better-stripe/node` exposes
+`replayRenewalOperation(ctx, { operationId, requestBinding, authorizationQuery })`.
+It sends one retained attach or configure request a second time, at most once ever,
+with its original path, body, API version and idempotency key. It needs no live SDK
+instance from the first attempt. Nothing calls it automatically.
+
+Read what is retained first with the component query
+`renewalOperations.queries.readOperationStatus({ operationId })`. It returns `null`
+for an unknown operation, otherwise `operationId`, `stage`, `requestBinding`,
+`attemptId`, `status` (`prepared`, `reserved`, `unknown`, `response_retained`,
+`acknowledged` or `refused`), `refusal` and `replay: { used, opensAtMs, closesAtMs }`.
+
+The authorization query must return exactly `true`. It receives
+`capability: "renewal_replay_v1"`, `stage`, `operationId`, `attachmentOperationId`
+(`null` for an attachment), `authorizationScope`, `authorizationId`,
+`authorizationRevision`, `logicalOperationId`, `requestBinding` and `expected`.
+
+Results are `attached_incomplete` or `configure_acknowledged` with the `receipt`,
+`refused` with the `refusal`, `conflict`, `timeout`, `unknown`, or `not_replayed`.
+All but `conflict` and `not_replayed` say in `replayed` whether this call sent the
+replay. `not_replayed` means this call sent no write, and says nothing about the original request:
+
+| `reason`                                               | Replay still available?                                       |
+| ------------------------------------------------------ | ------------------------------------------------------------- |
+| `test_mode_key_required`, `not_authorized`             | Yes                                                           |
+| `replay_not_open_yet`                                  | Yes, from `opensAtMs`                                         |
+| `provider_read_failed`, `provider_state_changed`       | Yes, once Stripe answers and matches the approved terms again |
+| `operation_not_found`, `unsupported_execution_profile` | No                                                            |
+| `never_dispatched`, `outcome_already_retained`         | Not needed. Read the retained status.                         |
+| `replay_window_closed`, `replay_already_used`          | No                                                            |
+| `replay_claim_unconfirmed`, `replay_deadline_exceeded` | Read `replay.used`. The claim may have been recorded.         |
+
+Only 400 and 402 answers of type `StripeInvalidRequestError` or `StripeCardError`
+become `refused`. Authentication, rate limit, conflict and server errors do not prove
+that nothing was written, so they stay unknown. See
+[After a restart](./renewal-price-replacement.md#after-a-restart) for when to use it.
 
 ### Observe a renewal price replacement
 

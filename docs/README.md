@@ -44,12 +44,14 @@ The public Node entrypoint can attach and configure a schedule under the limited
 test-mode profiles documented below, and observe what Stripe confirms. Configuration
 requires the same live SDK instance/action and original attachment deadline. A
 configure ACK does not prove a pending or effective change; observation does.
-Restart recovery is not available yet.
+After a restart, a host can read the retained status of either step and replay a lost
+request once.
 Guides marked internal describe modules without a public package export.
 
 - [Change a subscription price at renewal](renewal-price-replacement.md), the complete workflow, host responsibilities and limits. Start here.
 - [Public renewal attachment](renewal-attachment.md), host authorization, one provider write and journal readback.
 - [Public renewal configuration](renewal-configuration.md), exact attachment binding, phase preservation, journal ACK and detailed limits.
+- [Public renewal replay](client-api.md#replay-a-retained-renewal-operation), retained status and one host-authorized replay after a restart.
 - [Public renewal observation](client-api.md#observe-a-renewal-price-replacement), provider-confirmed state, host grants and retained evidence.
 - [Exact price replacement at renewal](renewal-price-replacements.md), the pure `prepareRenewalPriceReplacement` contract.
 - [Context reads and attachment request preparation](renewal-context-reads.md), `readRenewalPriceReplacementContext` and `prepareRenewalScheduleAttachment`.

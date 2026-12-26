@@ -12,7 +12,9 @@ import {
   loadedResult,
   attemptResult,
   providerAcknowledgementReadResult,
+  operationStatusResult,
 } from "./schema.js";
+import { readRetainedOutcome } from "./recovery.js";
 
 /** Full immutable DATA, not a dispatch or Owner capability. */
 export const loadAuthorizedOperation = query({
@@ -200,5 +202,15 @@ export const readProviderAcknowledgement = query({
     } catch {
       throw Error("RENEWAL_JOURNAL_CONFLICT");
     }
+  },
+});
+
+/** What the journal retains about one operation. Readable after any restart. */
+export const readOperationStatus = query({
+  args: { operationId: v.id("renewalOperations") },
+  returns: operationStatusResult,
+  handler: async (ctx, { operationId }) => {
+    const row = await ctx.db.get("renewalOperations", operationId);
+    return row ? await readRetainedOutcome(ctx, row) : null;
   },
 });

@@ -9,3 +9,6 @@ bindNodeConfigurationExecutor(configureRenewalSchedule);
 import { bindNodeObservationExecutor } from "./renewalObservationRuntime.js";
 import { nodeObservation } from "./billing/renewalAttach/nodeObservation.js";
 bindNodeObservationExecutor(nodeObservation);
+import { bindNodeReplayExecutor } from "./renewalReplayRuntime.js";
+import { replayRenewalOperation } from "./billing/renewalAttach/nodeReplay.js";
+bindNodeReplayExecutor(replayRenewalOperation);

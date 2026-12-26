@@ -1,4 +1,8 @@
-import { makeFunctionReference, queryGeneric } from "convex/server";
+import {
+  makeFunctionReference,
+  queryGeneric,
+  type RegisteredQuery,
+} from "convex/server";
 import { v } from "convex/values";
 import { vi } from "vitest";
 import {
@@ -60,6 +64,7 @@ const grantOf = (host: Data) => ({
 export async function observationFixture(
   work: (h: Awaited<ReturnType<typeof harness>>) => Promise<void>,
   options: Options = {},
+  extraHost: Record<string, RegisteredQuery<"public", any, any>> = {},
 ) {
   const terms = options.terms ?? monthly;
   const provider: Data = { live: false, failures: {}, invoices: {} };
@@ -151,6 +156,8 @@ export async function observationFixture(
       },
       respond({ method, url }) {
         const path = url.pathname;
+        const replaced = provider.reply?.({ method, path });
+        if (replaced !== undefined) return replaced;
         if (method === "POST")
           return path === "/v1/subscription_schedules"
             ? undefined
@@ -172,6 +179,7 @@ export async function observationFixture(
         return provider.invoices[path];
       },
       host: {
+        ...extraHost,
         observe: query("observe", (args) =>
           host.scope
             ? { ...args, ...grantOf(host), providerScope: host.scope }

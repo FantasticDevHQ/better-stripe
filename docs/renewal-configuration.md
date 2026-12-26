@@ -15,8 +15,8 @@ The method makes at most one schedule-update POST and never attaches implicitly.
 The result `configure_acknowledged` means the provider response and receipt were
 retained. It does not claim a pending or effective replacement. Use
 [`observeRenewalPriceReplacement`](./client-api.md#observe-a-renewal-price-replacement)
-to read that state from Stripe. Restart recovery and explicit replay are separate
-capabilities. Dojo owns consent, membership, tier direction, access and
+to read that state from Stripe. To recover a lost response after a restart, see
+[`replayRenewalOperation`](./client-api.md#replay-a-retained-renewal-operation). Dojo owns consent, membership, tier direction, access and
 entitlements.
 
 ## Prepare and retain the configure identity
@@ -117,7 +117,8 @@ refreshes the window. A new SDK instance, action or process has no live authorit
 `not_dispatched` reports refusal; `conflict` reports changed identity, a consumed
 attempt or provider conflict. `unknown` and `timeout` leave the write outcome
 uncertain. Duplicate calls make no additional POST. There is no automatic retry,
-key rotation, unkeyed fallback, rollback, cancel/release or retained-key replay.
+key rotation, unkeyed fallback, rollback or cancel/release. This method never replays
+a request. `replayRenewalOperation` can, once, when your host authorizes it.
 Preserve failed and unknown window identities for investigation. Do not mint a
 new operation to bypass an unknown result.
 

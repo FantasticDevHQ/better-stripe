@@ -94,8 +94,8 @@ The helper fixes the work deadline at 30 seconds after the original
 `firstDispatchedAt`, with a 35-second outer bound. The runtime uses the original
 wall and monotonic clock basis, refuses elapsed/regressed clocks and never
 refreshes the window. Prepare immediately before the initial attempt, after
-consent and context acquisition. Expired or interrupted operations need explicit
-host investigation; this API does not restart them.
+consent and context acquisition. This method does not restart expired or interrupted
+operations. See [After a restart](./renewal-price-replacement.md#after-a-restart).
 
 ## Host authorization
 
@@ -124,7 +124,7 @@ caller. Apply host authorization to journal creation and every readback too.
 | `unknown`             | A reserved invocation could not establish an acknowledged result. A provider write may have completed.                                        |
 
 The first successful reservation wins. Concurrent or duplicate invocations make
-no additional provider write. The SDK never retries, rotates keys, falls back to
+no additional provider write. The SDK never retries on its own, rotates keys, falls back to
 an unkeyed request, configures a schedule, or releases/cancels one as rollback.
 A lost response or timeout remains unknown; an observed matching schedule does
 not count as the missing creation acknowledgement. Provider work may complete
@@ -148,9 +148,12 @@ const acknowledgement = await ctx.runQuery(
 
 Returned `attemptId` values identify the retained attempt for success, timeout and unknown
 results. Journal DATA remains readable after process exit, but does not recreate
-live invocation authority. Restart recovery and explicit replay are not exposed
-by this API. Retain unknown/conflict evidence and coordinate reconciliation with
-the other writers before taking another action.
+live invocation authority. `readOperationStatus` summarizes the retained outcome, and
+[`replayRenewalOperation`](./client-api.md#replay-a-retained-renewal-operation) can
+send a retained unknown request once more after a restart. Retain unknown/conflict
+evidence and coordinate reconciliation with the other writers before taking another
+action. An `unknown` result with reason `provider_refused` means that Stripe rejected
+the request as invalid or declined it, and wrote nothing.
 
 This API adds no real-Stripe verification claim by itself. Use the PR's current
 sandbox evidence to assess the tested runtime and provider conditions. See
@@ -176,3 +179,16 @@ Cleanup is separate from the operation: it releases only an acknowledged fixture
 schedule, cancels the fixture subscription, archives the fixture catalog and
 closes the test buyer. An unresolved schedule outcome is held for investigation;
 cleanup failure fails the probe. The method itself never performs rollback writes.
+
+### Replay recording
+
+`scripts/renewal-replay-sandbox.test.mjs` uses the same key and runs every prior
+outcome of both steps against real Stripe, then replays the lost ones. It waits two
+minutes for the replay window. It replaces the identifiers in Stripe's answers and
+writes `scripts/fixtures/renewal-replay-recording.json`, which
+`scripts/renewal-replay-recorded.test.mjs` plays back without a key in every test run.
+Record again when the requests or the API version change:
+
+```sh
+pnpm exec vitest run --project scripts scripts/renewal-replay-sandbox.test.mjs --maxWorkers=1 --silent=false
+```

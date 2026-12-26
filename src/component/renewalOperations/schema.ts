@@ -68,6 +68,61 @@ export const initialBasisDescriptor = v.object({
   policyJSON: v.string(),
   basisJSON: v.string(),
 });
+/** A provider answer that proves the keyed write did not happen. */
+export const providerRefusal = v.object({
+  statusCode: v.union(v.literal(400), v.literal(402)),
+  type: v.union(
+    v.literal("StripeInvalidRequestError"),
+    v.literal("StripeCardError"),
+  ),
+  code: v.optional(v.string()),
+  requestId: v.optional(v.string()),
+});
+export const operationStatusResult = v.union(
+  v.null(),
+  v.object({
+    operationId: v.id("renewalOperations"),
+    stage,
+    requestBinding: v.string(),
+    attemptId: v.union(v.null(), v.id("renewalOperationAttempts")),
+    status: v.union(
+      v.literal("prepared"),
+      v.literal("reserved"),
+      v.literal("unknown"),
+      v.literal("response_retained"),
+      v.literal("acknowledged"),
+      v.literal("refused"),
+    ),
+    refusal: v.union(v.null(), providerRefusal),
+    replay: v.object({
+      used: v.boolean(),
+      opensAtMs: v.number(),
+      closesAtMs: v.number(),
+    }),
+  }),
+);
+export const claimReplayArgs = {
+  operationId: v.id("renewalOperations"),
+  attemptId: v.id("renewalOperationAttempts"),
+  expectedRequestBinding: v.string(),
+};
+export const claimReplayResult = v.union(
+  v.object({ status: v.literal("claimed") }),
+  v.object({
+    status: v.literal("refused"),
+    reason: v.union(
+      v.literal("outcome_already_retained"),
+      v.literal("replay_already_used"),
+      v.literal("replay_not_open_yet"),
+      v.literal("replay_window_closed"),
+    ),
+  }),
+);
+export const retainRefusalArgs = {
+  operationId: v.id("renewalOperations"),
+  attemptId: v.id("renewalOperationAttempts"),
+  diagnostics: providerRefusal,
+};
 export const operationsTable = defineTable({
   recordVersion: v.optional(v.literal(2)),
   initialBasis: v.optional(initialBasisDescriptor),
@@ -81,6 +136,19 @@ export const operationsTable = defineTable({
   state: v.union(v.literal("PREPARED"), v.literal("RESERVED")),
   activeAttemptId: v.optional(v.id("renewalOperationAttempts")),
   knownAcknowledgement: v.optional(knownAcknowledgement),
+  providerRefusal: v.optional(
+    v.object({
+      attemptId: v.id("renewalOperationAttempts"),
+      diagnostics: providerRefusal,
+    }),
+  ),
+  // Written once, before the only replay is sent. Never cleared.
+  replay: v.optional(
+    v.object({
+      attemptId: v.id("renewalOperationAttempts"),
+      claimedAtMs: v.number(),
+    }),
+  ),
 }).index("by_authorizationScope_and_logicalOperationId", [
   "authorizationScope",
   "logicalOperationId",

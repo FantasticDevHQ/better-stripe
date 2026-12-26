@@ -8,6 +8,7 @@ import {
   ATTACHMENT_WORK_MS,
   ATTACHMENT_END_MS,
 } from "./attachmentProfile.js";
+import { retainOriginalRefusal } from "./replay/refusal.js";
 import type { AttachmentExecutor } from "../../renewalAttachmentRuntime.js";
 import type {
   RenewalAttachmentAuthorization,
@@ -164,6 +165,20 @@ export const attachRenewalSchedule: AttachmentExecutor = async (
       error instanceof Error
         ? Object.getOwnPropertyDescriptor(error, "failure")?.value
         : undefined;
+    const refused = await retainOriginalRefusal(
+      root,
+      ctx,
+      operationId,
+      attemptId,
+      failure,
+    );
+    if (refused)
+      return {
+        status: "unknown",
+        operationId,
+        attemptId,
+        reason: "provider_refused",
+      };
     if (deadlineElapsed() || failure?.diagnostics?.code === "ETIMEDOUT")
       return timeout();
     if (failure?.phase === "read") return refuse("provider_read_failed");

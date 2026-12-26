@@ -3,6 +3,7 @@ import { createClassActionOperationJournal } from "./internal/operationJournal.j
 import { consumeLiveAttachment } from "./liveAttachment.js";
 import { captureAdmittedConfigurePreflight } from "./internal/producer/configurePreflight.js";
 import { captureAdmittedConfigureWrite } from "./internal/producer/configureWrite.js";
+import { retainOriginalRefusal } from "./replay/refusal.js";
 import type { ConfigurationExecutor } from "../../renewalConfigurationRuntime.js";
 import type { ConfigureRenewalScheduleResult } from "../../renewalConfigurationTypes.js";
 import type { RenewalConfigurationReceiptV2 } from "../renewalV2/index.js";
@@ -133,6 +134,8 @@ export const configureRenewalSchedule: ConfigurationExecutor = async (
       error instanceof Error
         ? Object.getOwnPropertyDescriptor(error, "failure")?.value
         : undefined;
+    if (await retainOriginalRefusal(root, ctx, operationId, attemptId, failure))
+      return uncertain("unknown", "provider_refused");
     if (deadlineElapsed() || failure?.diagnostics?.code === "ETIMEDOUT")
       return uncertain("timeout", "original_deadline_exceeded");
     if (failure?.phase === "post" && failure.diagnostics?.statusCode === 409)

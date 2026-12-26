@@ -173,6 +173,7 @@ import type * as renewalOperations_helpers from "../renewalOperations/helpers.js
 import type * as renewalOperations_mutations from "../renewalOperations/mutations.js";
 import type * as renewalOperations_operationContext from "../renewalOperations/operationContext.js";
 import type * as renewalOperations_queries from "../renewalOperations/queries.js";
+import type * as renewalOperations_recovery from "../renewalOperations/recovery.js";
 import type * as renewalOperations_stageAcknowledgement from "../renewalOperations/stageAcknowledgement.js";
 import type * as renewalOperations_validationTypes from "../renewalOperations/validationTypes.js";
 import type * as renewalWitnesses_eligibility from "../renewalWitnesses/eligibility.js";
@@ -408,6 +409,7 @@ const fullApi: ApiFromModules<{
   "renewalOperations/mutations": typeof renewalOperations_mutations;
   "renewalOperations/operationContext": typeof renewalOperations_operationContext;
   "renewalOperations/queries": typeof renewalOperations_queries;
+  "renewalOperations/recovery": typeof renewalOperations_recovery;
   "renewalOperations/stageAcknowledgement": typeof renewalOperations_stageAcknowledgement;
   "renewalOperations/validationTypes": typeof renewalOperations_validationTypes;
   "renewalWitnesses/eligibility": typeof renewalWitnesses_eligibility;

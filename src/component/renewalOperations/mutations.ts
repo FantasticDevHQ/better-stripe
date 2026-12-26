@@ -4,7 +4,7 @@ import {
 } from "./stageAcknowledgement.js";
 import { validateConfigureParent } from "./configureParent.js";
 import { readCheckedOperation as originalRecord } from "./operationContext.js";
-import type { Infer } from "convex/values";
+import { v, type Infer } from "convex/values";
 import { mutation } from "../_generated/server.js";
 import {
   admitJournalValue,
@@ -39,7 +39,11 @@ import {
   bindInitialBasisArgs,
   basisBindingReceipt,
   initialBasisDescriptor,
+  claimReplayArgs,
+  claimReplayResult,
+  retainRefusalArgs,
 } from "./schema.js";
+import { readRetainedOutcome } from "./recovery.js";
 
 /** Trusted host component API. Authorization policy remains outside the SDK. */
 export const createAuthorizedOperation = mutation({
@@ -260,7 +264,7 @@ export const appendStageEvent = mutation({
       void _dataJSON;
       return { ...receipt, reservation };
     }
-    if (args.expectedSequence !== events.length)
+    if (args.expectedSequence !== events.length || row.providerRefusal)
       throw Error("RENEWAL_JOURNAL_CONFLICT");
     const payloadId = await ctx.db.insert("renewalOperationPayloads", {
       codecVersion: 1,
@@ -461,5 +465,70 @@ export const bindInitialBasis = mutation({
     } catch {
       throw Error("RENEWAL_JOURNAL_CONFLICT");
     }
+  },
+});
+
+/**
+ * Consumes the only replay of one request whose outcome is unknown. The caller
+ * sends after `claimed`; a crash in between leaves the replay used, never free.
+ */
+export const claimReplay = mutation({
+  args: claimReplayArgs,
+  returns: claimReplayResult,
+  handler: async (ctx, args) => {
+    const row = await ctx.db.get("renewalOperations", args.operationId);
+    if (!row) throw Error("RENEWAL_JOURNAL_CONFLICT");
+    const retained = await readRetainedOutcome(ctx, row);
+    if (
+      retained.attemptId !== args.attemptId ||
+      retained.requestBinding !== args.expectedRequestBinding
+    )
+      throw Error("RENEWAL_JOURNAL_CONFLICT");
+    const refused = (
+      reason: Extract<
+        Infer<typeof claimReplayResult>,
+        { status: "refused" }
+      >["reason"],
+    ) => ({ status: "refused" as const, reason });
+    if (retained.status !== "unknown")
+      return refused("outcome_already_retained");
+    if (retained.replay.used) return refused("replay_already_used");
+    const claimedAtMs = Date.now();
+    if (claimedAtMs < retained.replay.opensAtMs)
+      return refused("replay_not_open_yet");
+    if (claimedAtMs >= retained.replay.closesAtMs)
+      return refused("replay_window_closed");
+    // Concurrent claims read this row, so only one of them can commit unused.
+    await ctx.db.patch("renewalOperations", row._id, {
+      replay: { attemptId: args.attemptId, claimedAtMs },
+    });
+    return { status: "claimed" as const };
+  },
+});
+
+/** Retains a definitive provider refusal of the original or replayed request. */
+export const retainProviderRefusal = mutation({
+  args: retainRefusalArgs,
+  returns: v.null(),
+  handler: async (ctx, args) => {
+    const { code, requestId } = args.diagnostics;
+    admitJournalStrings(
+      [code, requestId].filter((value) => value !== undefined),
+    );
+    const row = await ctx.db.get("renewalOperations", args.operationId);
+    if (!row) throw Error("RENEWAL_JOURNAL_CONFLICT");
+    const retained = await readRetainedOutcome(ctx, row);
+    if (retained.attemptId !== args.attemptId)
+      throw Error("RENEWAL_JOURNAL_CONFLICT");
+    // The first retained refusal stays; a repeat proves the same thing.
+    if (retained.status === "refused") return null;
+    if (retained.status !== "unknown") throw Error("RENEWAL_JOURNAL_CONFLICT");
+    await ctx.db.patch("renewalOperations", row._id, {
+      providerRefusal: {
+        attemptId: args.attemptId,
+        diagnostics: args.diagnostics,
+      },
+    });
+    return null;
   },
 });

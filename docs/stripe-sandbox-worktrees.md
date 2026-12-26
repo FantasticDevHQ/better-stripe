@@ -81,11 +81,18 @@ flows in the new sandbox before considering the full example ready. The dedicate
 account structure alone does not prove that each product capability is available.
 
 The full example seed creates recipient accounts for which the platform collects
-losses. Before seeding, the account owner must open the sandbox's
-[Connect platform profile](https://dashboard.stripe.com/settings/connect/platform-profile),
-review the responsibilities for managing losses and acknowledge them. Otherwise
-Seed Data stops with `account_creation_liability_unacknowledged`. Stripe's
-error directs the owner to that page. Afterwards, select Seed Data again to resume.
+losses. Before seeding, the account owner must review and acknowledge the
+responsibilities for managing losses in that sandbox's Connect platform profile.
+Use the account ID that registration prints, so the page opens for the right
+sandbox:
+
+```text
+https://dashboard.stripe.com/<account-id>/test/settings/connect/platform-profile
+```
+
+Without this step, Seed Data stops with
+`account_creation_liability_unacknowledged`. Afterwards, select Seed Data again to
+resume.
 
 Source: [manage account sandboxes](https://docs.stripe.com/sandboxes/dashboard/manage),
 checked 2026-11-04. Dashboard options depend on your role and account configuration.

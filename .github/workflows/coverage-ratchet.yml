@@ -24,8 +24,8 @@ jobs:
         with:
           ref: ${{ github.sha }}
           persist-credentials: false
-      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
           cache: pnpm
@@ -38,7 +38,7 @@ jobs:
           cat "$COVERAGE_RATCHET_REPORT" >> "$GITHUB_STEP_SUMMARY"
       # Create a fresh token after the full run. App-authored PRs trigger CI
       # normally and auto-merge must satisfy the same main branch protections.
-      - uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         id: app-token
         with:
           client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
@@ -50,7 +50,7 @@ jobs:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           COVERAGE_RATCHET_ACTOR: ${{ steps.app-token.outputs.app-slug }}[bot]
         run: node scripts/coverage-automerge.mjs --preflight
-      - uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         id: pr
         with:
           token: ${{ steps.app-token.outputs.token }}

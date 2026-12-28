@@ -108,7 +108,6 @@ export default defineConfig({
             "node_modules/**",
             "scripts/worktree/**",
             "scripts/pr-standard.test.mjs",
-            "scripts/enforce-pr-standard.test.mjs",
           ],
         },
       },

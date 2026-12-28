@@ -236,7 +236,7 @@ and pnpm 10.32.1, pinned in `package.json`.
 ```sh
 pnpm install --frozen-lockfile
 pnpm run check:all   # build, lint, format, typecheck, codegen drift, size/debt/circular/secrets gates, Shadscan, tests, coverage, AGENTS.md and CI parity
-pnpm run test:pr-standard   # PR metadata validator and bot tests
+pnpm run test:pr-standard   # PR metadata validator tests
 ```
 
 Example worktrees with Stripe use a **single-machine sandbox pool of one to five

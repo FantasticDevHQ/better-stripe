@@ -28,10 +28,9 @@
 
 ## [0.126.3](https://github.com/FantasticDevHQ/better-stripe/compare/v0.126.2...v0.126.3) (2026-12-28)
 
-
 ### Continuous Integration
 
-* **deps:** BTS-396 bump the github-actions group across 1 directory with 8 updates ([#529](https://github.com/FantasticDevHQ/better-stripe/issues/529)) ([6dba3c9](https://github.com/FantasticDevHQ/better-stripe/commit/6dba3c969ac0f0c13180722db34f3c427391d97f))
+- **deps:** bump the github-actions group across 1 directory with 8 updates ([#529](https://github.com/FantasticDevHQ/better-stripe/issues/529)) ([6dba3c9](https://github.com/FantasticDevHQ/better-stripe/commit/6dba3c969ac0f0c13180722db34f3c427391d97f))
 
 ## [0.126.2](https://github.com/FantasticDevHQ/better-stripe/compare/v0.126.1...v0.126.2) (2026-12-28)
 

@@ -98,17 +98,17 @@ async function recognize({ title, body, headBranchName }) {
 
 describe("Release Please with this repository's config", () => {
   test("the tested version is the one the pinned action bundles", () => {
-    // Bump these together: 17.6.0 is what release-please-action v5.0.0 ships.
+    // Bump these together: 17.13.1 is what release-please-action v5.0.4 ships.
     const pins = [
       ...workflow.matchAll(/googleapis\/release-please-action@(\w+)/g),
     ].map((match) => match[1]);
     assert.deepEqual(
       pins,
-      Array(2).fill("45996ed1f6d02564a971a2fa1b5860e934307cf7"),
+      Array(2).fill("27f1e904f8f8f51ba798e71484ab92895a74d0dc"),
     );
     assert.equal(
       JSON.parse(read("package.json")).devDependencies["release-please"],
-      "17.6.0",
+      "17.13.1",
     );
   });
 

@@ -141,7 +141,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Audit example app
-        uses: TheOrcDev/shadscan@4f327c90c27473c2b308e0a005b1608cb25d02ae # CLI v0.7.0 action
+        uses: TheOrcDev/shadscan@4f327c90c27473c2b308e0a005b1608cb25d02ae # v0.18.0
         with:
           path: example
           version: 0.7.0

@@ -26,6 +26,12 @@
 - Remove internal tracker references from public documentation and add a
   regression check that prevents their reintroduction.
 
+## [0.126.4](https://github.com/FantasticDevHQ/better-stripe/compare/v0.126.3...v0.126.4) (2026-12-28)
+
+### Continuous Integration
+
+- **pr-standard:** OSS-113 remove the redundant local PR standard check ([#556](https://github.com/FantasticDevHQ/better-stripe/issues/556)) ([22bdde7](https://github.com/FantasticDevHQ/better-stripe/commit/22bdde791b7886326141271bb40b1fe323048189))
+
 ## [0.126.3](https://github.com/FantasticDevHQ/better-stripe/compare/v0.126.2...v0.126.3) (2026-12-28)
 
 ### Continuous Integration

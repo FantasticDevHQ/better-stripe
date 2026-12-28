@@ -26,6 +26,12 @@
 - Remove internal tracker references from public documentation and add a
   regression check that prevents their reintroduction.
 
+## [0.126.2](https://github.com/FantasticDevHQ/better-stripe/compare/v0.126.1...v0.126.2) (2026-12-28)
+
+### Maintenance
+
+- **deps:** bump the development-dependencies group with 16 updates ([#540](https://github.com/FantasticDevHQ/better-stripe/issues/540)) ([cecc47c](https://github.com/FantasticDevHQ/better-stripe/commit/cecc47c18311b10c6ead4ea41541ec694285f05d))
+
 ## [0.126.1](https://github.com/FantasticDevHQ/better-stripe/compare/v0.126.0...v0.126.1) (2026-12-26)
 
 ### Bug Fixes

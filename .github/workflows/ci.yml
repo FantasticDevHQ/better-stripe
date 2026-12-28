@@ -209,7 +209,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: node --test --test-concurrency=1 scripts/pr-standard.test.mjs scripts/enforce-pr-standard.test.mjs scripts/worktree/*.test.mjs
+      - run: node --test --test-concurrency=1 scripts/pr-standard.test.mjs scripts/worktree/*.test.mjs
       - name: Runner identity
         run: |
           echo "Runner: $RUNNER_NAME / $RUNNER_OS / $RUNNER_ARCH"

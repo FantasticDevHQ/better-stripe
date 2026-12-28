@@ -98,18 +98,8 @@ describe("CI workflow guardrails (BTS-394)", () => {
     expect(worktree).toContain("name: Real app backend isolation");
   });
 
-  it("avoids blocked pull_request_target while preserving trusted-base checkout in pr-standard workflows", () => {
-    const prStandard = readWorkflow("pr-standard.yml");
+  it("avoids blocked pull_request_target while preserving trusted-base checkout in the pr-standard re-run workflow", () => {
     const prStandardRerun = readWorkflow("pr-standard-rerun.yml");
-
-    expect(prStandard).not.toContain("pull_request_target");
-    expect(prStandard).toContain("pull_request:");
-    expect(prStandard).toContain(
-      "ref: refs/heads/${{ github.event.repository.default_branch }}",
-    );
-    expect(prStandard).toContain(
-      "github.event.pull_request.head.repo.full_name == github.repository",
-    );
 
     expect(prStandardRerun).not.toContain("pull_request_target");
     expect(prStandardRerun).toContain("pull_request:");

@@ -132,8 +132,5 @@ and otherwise reports success without running them. Do not add a `paths:` filter
 its trigger: a required check that never starts blocks the pull request forever.
 Both use GitHub-hosted Linux runners.
 
-`PR standard` is the commit status published by the metadata enforcer, which
-executes only trusted base code with its write token. The workflow skips pull
-requests from forks, whose token is read-only, so the status is not published there.
-For a fork pull request, a maintainer runs the `PR standard` workflow manually on
-`main` with the pull request number to publish it, again after each new push.
+The organization ruleset separately requires `Org PR standard`; see the
+[pull request standard](pull-request-standard.md).

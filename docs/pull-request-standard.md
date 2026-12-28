@@ -163,42 +163,19 @@ PRs, identify the author and use `human-authored` as the session/thread ID.
 Include a session link when available; model/version, GitHub submitter, and a
 parent/delegating thread ID are useful optional fields. Record only known values.
 
-The `PR standard` workflow reads current PR metadata on opening, editing,
-reopening, pushes, and readiness for review. Invalid PRs receive a failing
-`PR standard` commit status and one bot comment listing corrections. Later runs
-update that comment; correcting the metadata changes it to a passing message.
-PRs remain open so authors can fix them. A main-branch ruleset requires this status
-before merging, including for administrators. It does not replace code review or CI.
-
-The workflow grants explicit contents-read, PR-write, issue-write, and status-write
-permissions to fetch metadata/files, update feedback, and publish statuses.
-It runs trusted base-branch scripts only, with no PR code execution or
-dependency installation. It publishes the status on the PR head SHA explicitly,
-so metadata edits can clear a failure without another commit. Operators can use
-the workflow's manual PR-number input to revalidate existing PRs or retry an API
-failure. Run `pnpm run test:pr-standard` to test the validator and bot behavior.
-
-Metadata bodies accept LF, CRLF and lone CR line endings. If the metadata API or
-feedback update fails after the head is known, the enforcer attempts a failure
-status and rethrows the original error even if status publication also fails.
+The organization ruleset requires the `Org PR standard` check from
+[FantasticDevHQ/.github](https://github.com/FantasticDevHQ/.github/blob/main/docs/enforcement.md)
+on every pull request. It runs that repository's validator with a read-only token
+and is the only PR metadata check; do not add a local one. The `PR standard re-run`
+workflow repeats it after a title or description edit. `scripts/pr-standard.mjs`
+is a local copy for checking metadata by hand and can lag behind the organization's
+validator. Run `pnpm run test:pr-standard` to test it.
 
 ## CI compute
 
-The metadata job uses `ubicloud-standard-2-ubuntu-2404`, the repository's default
-Linux UbiCloud runner. Existing test and deployment jobs keep their configured
-UbiCloud sizes. npm provenance publishing requires a supported GitHub-hosted
+npm provenance publishing requires a supported GitHub-hosted
 build/publish job under an approved runner exception; new exceptions require
 explicit owner approval. Keep ordinary verification on UbiCloud and follow the
 [release guide](releasing.md). GitHub Actions schedules these workflows; repository Actions and
 the UbiCloud integration's repository access must both remain enabled. A queued
 job without a runner calls for checking integration access, not changing providers.
-
-`pull_request_target` loads the workflow and trusted checkout from the PR's base
-branch. A runner-label migration therefore takes effect for automatic metadata
-checks after it reaches that base. Before merge, a maintainer can dispatch the
-metadata workflow from the reviewed migration branch against an existing PR to
-verify the new runner. After merge, dispatch from main to confirm the normal path.
-Verify the actual job's labels, runner name/ID and terminal result through the
-Actions jobs API before describing it as a successful UbiCloud run. Metadata
-validation keeps its existing permissions, five-minute bound and trusted-code
-checkout; it never runs a PR's untrusted head with write permissions.

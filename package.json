@@ -120,7 +120,7 @@
     "worktree:cleanup": "node scripts/worktree/cli.mjs cleanup",
     "worktree:prune": "node scripts/worktree/cli.mjs prune",
     "test:worktree": "node --test --test-concurrency=1 scripts/worktree/*.test.mjs",
-    "test:pr-standard": "node --test --test-concurrency=1 scripts/pr-standard.test.mjs scripts/enforce-pr-standard.test.mjs"
+    "test:pr-standard": "node --test --test-concurrency=1 scripts/pr-standard.test.mjs"
   },
   "dependencies": {
     "@convex-dev/workflow": "0.4.10",

@@ -2,12 +2,13 @@ import { v } from "convex/values";
 
 import { mutation } from "../_generated/server";
 import { feeRoutingFields } from "../lib/fees";
+import { upsertResultValidator } from "../lib/upsertResult";
 import {
+  checkoutPaymentStatusValidator,
   checkoutSessionModeValidator,
   checkoutSessionStatusValidator,
   invoiceStatusValidator,
   subscriptionStatusValidator,
-  upsertSubscriptionResultValidator,
 } from "./validators";
 
 // =============================================================================
@@ -41,7 +42,7 @@ export const upsertSubscription = mutation({
      */
     lastEventCreated: v.optional(v.number()),
   },
-  returns: upsertSubscriptionResultValidator,
+  returns: upsertResultValidator,
   handler: async (ctx, args) => {
     const existing = await ctx.db
       .query("subscriptions")
@@ -111,6 +112,12 @@ export const upsertSubscription = mutation({
 // CHECKOUT SESSION MUTATIONS
 // =============================================================================
 
+/**
+ * Stripe never leaves `complete` or `expired`, and delivers events out of
+ * order, so a stored status only moves up this ranking.
+ */
+const CHECKOUT_STATUS_RANK = { open: 0, expired: 1, complete: 2 } as const;
+
 export const upsertCheckoutSession = mutation({
   args: {
     stripeSessionId: v.string(),
@@ -119,6 +126,7 @@ export const upsertCheckoutSession = mutation({
     accountId: v.optional(v.string()),
     mode: checkoutSessionModeValidator,
     status: checkoutSessionStatusValidator,
+    paymentStatus: v.optional(checkoutPaymentStatusValidator),
     clientSecret: v.optional(v.string()),
     url: v.optional(v.string()),
     priceId: v.optional(v.string()),
@@ -136,7 +144,33 @@ export const upsertCheckoutSession = mutation({
       .first();
 
     if (existing) {
-      await ctx.db.patch("checkoutSessions", existing._id, args);
+      const { _id, _creationTime, ...stored } = existing;
+      const isLate =
+        CHECKOUT_STATUS_RANK[args.status] < CHECKOUT_STATUS_RANK[stored.status];
+      const paymentStatus =
+        args.paymentStatus === "unpaid" && stored.paymentStatus
+          ? stored.paymentStatus
+          : args.paymentStatus;
+      // A late write only fills in what the row is missing. An empty userId
+      // means unattributed, so it never replaces a known user.
+      await ctx.db.patch(
+        "checkoutSessions",
+        _id,
+        isLate
+          ? {
+              ...args,
+              // A late event cannot say whether the finished session was paid.
+              paymentStatus: undefined,
+              ...stored,
+              userId: stored.userId || args.userId,
+            }
+          : {
+              ...args,
+              userId: args.userId || stored.userId,
+              // A paid session never becomes unpaid again.
+              ...(paymentStatus ? { paymentStatus } : {}),
+            },
+      );
     } else {
       await ctx.db.insert("checkoutSessions", args);
     }
@@ -148,6 +182,18 @@ export const upsertCheckoutSession = mutation({
 // =============================================================================
 // INVOICE MUTATIONS
 // =============================================================================
+
+/**
+ * An invoice's status only moves up this ranking at Stripe. `paid` and `void`
+ * are final; an `uncollectible` invoice can still become either.
+ */
+const INVOICE_STATUS_RANK = {
+  draft: 0,
+  open: 1,
+  uncollectible: 2,
+  paid: 3,
+  void: 3,
+} as const;
 
 export const upsertInvoice = mutation({
   args: {
@@ -169,7 +215,7 @@ export const upsertInvoice = mutation({
     ...feeRoutingFields,
     metadata: v.optional(v.any()),
   },
-  returns: v.null(),
+  returns: upsertResultValidator,
   handler: async (ctx, args) => {
     const existing = await ctx.db
       .query("invoices")
@@ -179,6 +225,10 @@ export const upsertInvoice = mutation({
       .first();
 
     if (existing) {
+      if (
+        INVOICE_STATUS_RANK[args.status] < INVOICE_STATUS_RANK[existing.status]
+      )
+        return "stale" as const;
       await ctx.db.patch("invoices", existing._id, args);
     } else {
       await ctx.db.insert("invoices", args);

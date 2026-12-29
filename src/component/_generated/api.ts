@@ -92,6 +92,7 @@ import type * as lib_idempotency from "../lib/idempotency.js";
 import type * as lib_paymentSeller from "../lib/paymentSeller.js";
 import type * as lib_reversals from "../lib/reversals.js";
 import type * as lib_stripeFactory from "../lib/stripeFactory.js";
+import type * as lib_upsertResult from "../lib/upsertResult.js";
 import type * as operationEvidence_canonical from "../operationEvidence/canonical.js";
 import type * as operationEvidence_helpers from "../operationEvidence/helpers.js";
 import type * as operationEvidence_maintenance from "../operationEvidence/maintenance.js";
@@ -328,6 +329,7 @@ const fullApi: ApiFromModules<{
   "lib/paymentSeller": typeof lib_paymentSeller;
   "lib/reversals": typeof lib_reversals;
   "lib/stripeFactory": typeof lib_stripeFactory;
+  "lib/upsertResult": typeof lib_upsertResult;
   "operationEvidence/canonical": typeof operationEvidence_canonical;
   "operationEvidence/helpers": typeof operationEvidence_helpers;
   "operationEvidence/maintenance": typeof operationEvidence_maintenance;

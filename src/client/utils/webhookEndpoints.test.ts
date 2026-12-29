@@ -12,11 +12,14 @@
  * We mock only the Stripe slice each function touches and assert on the exact
  * arguments forwarded and the decisions taken.
  */
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it, vi } from "vitest";
 
 import type { RunCtx } from "../helpers.js";
 import {
   ALL_BETTER_STRIPE_EVENTS,
+  BETTER_STRIPE_PASSTHROUGH_EVENTS,
   BETTER_STRIPE_V2_WEBHOOK_EVENTS,
   BETTER_STRIPE_WEBHOOK_EVENTS,
   createWebhookEndpoint,
@@ -54,6 +57,23 @@ describe("event constant exports", () => {
   it("selects dedicated payout cancellations by default", () => {
     expect(BETTER_STRIPE_WEBHOOK_EVENTS).toContain("payout.canceled");
     expect(ALL_BETTER_STRIPE_EVENTS).toContain("payout.canceled");
+  });
+
+  it("subscribes to each event once, including every passthrough event", () => {
+    expect(new Set(ALL_BETTER_STRIPE_EVENTS).size).toBe(
+      ALL_BETTER_STRIPE_EVENTS.length,
+    );
+    expect(BETTER_STRIPE_WEBHOOK_EVENTS).toEqual(
+      expect.arrayContaining([...BETTER_STRIPE_PASSTHROUGH_EVENTS]),
+    );
+  });
+
+  it("documents every default V1 event", () => {
+    const docs = readFileSync("docs/webhooks.md", "utf8");
+    const missing = BETTER_STRIPE_WEBHOOK_EVENTS.filter(
+      (type) => !docs.includes(`| \`${type}\` `),
+    );
+    expect(missing).toEqual([]);
   });
 
   it("ALL_BETTER_STRIPE_EVENTS is the concatenation of V1 then V2 events", () => {
@@ -399,6 +419,39 @@ describe("setupEventDestination", () => {
     });
     // not enabled because update already reports status "enabled"
     expect(stripe.v2.core.eventDestinations.enable).not.toHaveBeenCalled();
+  });
+
+  it("adds newly supported events to an existing snapshot destination on re-run", async () => {
+    const stripe = makeStripe();
+    const url = "https://app.example/stripe";
+    let destination = {
+      id: "ed_existing",
+      status: "enabled",
+      webhook_endpoint: { url },
+      event_payload: "snapshot",
+      enabled_events: ["checkout.session.completed", "invoice.paid"],
+    };
+    stripe.v2.core.eventDestinations.list.mockImplementation(async () => ({
+      data: [destination],
+    }));
+    stripe.v2.core.eventDestinations.update.mockImplementation(
+      async (_id: string, patch: { enabled_events: string[] }) =>
+        (destination = {
+          ...destination,
+          enabled_events: patch.enabled_events,
+        }),
+    );
+
+    const result = await setupEventDestination(asStripe(stripe), ctx, {
+      url,
+      eventPayload: "snapshot",
+    });
+
+    expect(result).toMatchObject({ id: "ed_existing", created: false });
+    expect(destination.enabled_events).toEqual([
+      ...BETTER_STRIPE_WEBHOOK_EVENTS,
+    ]);
+    expect(stripe.v2.core.eventDestinations.create).not.toHaveBeenCalled();
   });
 
   it("re-enables a matched destination that comes back disabled after update", async () => {

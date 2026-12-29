@@ -62,18 +62,21 @@ export const subscriptionFields = {
   lastEventCreated: v.optional(v.number()),
 };
 
-/** Returned by `upsertSubscription` when an out-of-order event was skipped. */
-export const upsertSubscriptionResultValidator = v.union(
-  v.null(),
-  v.literal("stale"),
-);
-
 /** Full `subscriptions` document, including system fields. */
 export const subscriptionDocValidator = v.object({
   _id: v.id("subscriptions"),
   _creationTime: v.number(),
   ...subscriptionFields,
 });
+
+export const checkoutPaymentStatusValidator = v.union(
+  v.literal("unpaid"),
+  v.literal("paid"),
+  v.literal("no_payment_required"),
+);
+export type CheckoutPaymentStatus = Infer<
+  typeof checkoutPaymentStatusValidator
+>;
 
 /**
  * Field validators for the `checkoutSessions` table.
@@ -87,6 +90,11 @@ export const checkoutSessionFields = {
   accountId: v.optional(v.string()),
   mode: checkoutSessionModeValidator,
   status: checkoutSessionStatusValidator,
+  /**
+   * Set by checkout webhooks. A `complete` session can still be `unpaid` while
+   * a delayed payment method, such as a bank debit, settles.
+   */
+  paymentStatus: v.optional(checkoutPaymentStatusValidator),
   clientSecret: v.optional(v.string()),
   url: v.optional(v.string()),
   priceId: v.optional(v.string()),

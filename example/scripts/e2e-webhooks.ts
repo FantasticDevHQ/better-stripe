@@ -215,6 +215,7 @@ async function main(): Promise<void> {
   // triggerable; payout.created/updated may fail without platform balance.
   const v1Events: { type: string; optional?: string }[] = [
     { type: "checkout.session.completed" },
+    { type: "checkout.session.expired" },
     { type: "customer.subscription.created" },
     { type: "customer.subscription.updated" },
     { type: "customer.subscription.deleted" },
@@ -311,6 +312,7 @@ async function main(): Promise<void> {
   };
 
   ledgerCheck("checkout.session.completed");
+  ledgerCheck("checkout.session.expired");
   ledgerCheck("customer.subscription.created");
   ledgerCheck("customer.subscription.updated");
   ledgerCheck("customer.subscription.deleted");

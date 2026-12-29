@@ -168,7 +168,10 @@ export async function scheduleAsyncHook(
       componentRef(whCtx.component, spec.getter),
       { [spec.idArg]: stripeObjectId },
     )) as Record<string, unknown> | null;
-    if (doc) {
+    // A stale completion event must not announce an expired session as completed.
+    const isExpiredCheckout =
+      spec.hook === "afterCheckoutCompleted" && doc?.status === "expired";
+    if (doc && !isExpiredCheckout) {
       await scheduler.runAfter(0, refs.asyncWebhook, { hook: spec.hook, doc });
     }
   } catch (error) {

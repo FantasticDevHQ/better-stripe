@@ -15,6 +15,7 @@ import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { mutation } from "../earnings/triggers.js";
 import { feeRoutingFields } from "../lib/fees";
+import { upsertResultValidator } from "../lib/upsertResult";
 import { deriveReversalState } from "../lib/reversals";
 import { paymentSeller } from "../lib/paymentSeller";
 import {
@@ -38,9 +39,10 @@ export const upsertPayment = mutation({
     currency: v.string(),
     status: paymentStatusValidator,
     ...feeRoutingFields,
+    isAwaitingOutcome: v.optional(v.boolean()),
     metadata: v.optional(v.any()),
   },
-  returns: v.null(),
+  returns: upsertResultValidator,
   handler: async (ctx, args) => {
     const existing = await ctx.db
       .query("payments")
@@ -50,6 +52,11 @@ export const upsertPayment = mutation({
       .first();
 
     if (existing) {
+      // Stripe never leaves these statuses, so any other status is a late event.
+      const isFinal = (status: string) =>
+        status === "succeeded" || status === "canceled";
+      if (isFinal(existing.status) && !isFinal(args.status))
+        return "stale" as const;
       // A redelivered payment_intent.succeeded carries the GROSS fee. If a
       // fee refund was already recorded (recordPaymentFeeRefund keeps
       // `collected = fee − refunded`), re-derive the net amount instead of
@@ -65,7 +72,12 @@ export const upsertPayment = mutation({
               ),
             }
           : args;
-      await ctx.db.patch("payments", existing._id, patch);
+      await ctx.db.patch("payments", existing._id, {
+        ...patch,
+        // Any outcome clears the marker; an in-progress event never adds it.
+        isAwaitingOutcome:
+          (args.isAwaitingOutcome && existing.isAwaitingOutcome) || undefined,
+      });
     } else {
       // A fee refund may have been delivered before this row existed
       // (BTS-103, out-of-order webhook delivery) — reconcile against the

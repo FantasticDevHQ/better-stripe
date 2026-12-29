@@ -9,31 +9,67 @@ import type { RunCtx } from "../helpers.js";
 // =============================================================================
 
 /**
- * V1 Stripe event types the better-stripe webhook handler processes.
+ * V1 events that update no component table. They are verified, deduplicated
+ * and forwarded to the app's `onEvent` and `events[type]` callbacks.
+ */
+export const BETTER_STRIPE_PASSTHROUGH_EVENTS = [
+  // Renewal schedules
+  "subscription_schedule.updated",
+  "subscription_schedule.completed",
+  "subscription_schedule.released",
+  "subscription_schedule.canceled",
+  // A preview of the next renewal: it has no invoice ID to store.
+  "invoice.upcoming",
+  // Saved payment methods
+  "setup_intent.succeeded",
+  "setup_intent.setup_failed",
+  "payment_method.attached",
+  "payment_method.detached",
+  "payment_method.automatically_updated",
+  // Connect transfers
+  "transfer.created",
+  "transfer.reversed",
+] as const satisfies readonly Stripe.WebhookEndpointCreateParams.EnabledEvent[];
+
+/**
+ * V1 Stripe event types a better-stripe endpoint subscribes to by default:
+ * those that update component tables, plus the passthrough events.
  * Use this when creating webhook endpoints to ensure all needed events are enabled.
  */
 export const BETTER_STRIPE_WEBHOOK_EVENTS = [
   // Products & Prices
   "product.created",
   "product.updated",
+  "product.deleted",
   "price.created",
   "price.updated",
+  "price.deleted",
   // Subscriptions
   "customer.subscription.created",
   "customer.subscription.updated",
   "customer.subscription.deleted",
   "customer.subscription.trial_will_end",
+  "customer.subscription.paused",
+  "customer.subscription.resumed",
   // Checkout
   "checkout.session.completed",
+  "checkout.session.expired",
+  "checkout.session.async_payment_succeeded",
+  "checkout.session.async_payment_failed",
   // Invoices
   "invoice.created",
   "invoice.finalized",
   "invoice.paid",
   "invoice.payment_failed",
+  "invoice.payment_action_required",
+  "invoice.voided",
+  "invoice.marked_uncollectible",
   // Payments
   "payment_intent.succeeded",
   "payment_intent.payment_failed",
   "payment_intent.canceled",
+  "payment_intent.requires_action",
+  "payment_intent.processing",
   // Payouts
   "payout.created",
   "payout.updated",
@@ -52,7 +88,8 @@ export const BETTER_STRIPE_WEBHOOK_EVENTS = [
   "charge.dispute.closed",
   "charge.dispute.funds_withdrawn",
   "charge.dispute.funds_reinstated",
-] as const;
+  ...BETTER_STRIPE_PASSTHROUGH_EVENTS,
+] as const satisfies readonly Stripe.WebhookEndpointCreateParams.EnabledEvent[];
 
 export type BetterStripeWebhookEvent =
   (typeof BETTER_STRIPE_WEBHOOK_EVENTS)[number];

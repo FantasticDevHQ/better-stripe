@@ -736,17 +736,13 @@ pages.
 
 ### Webhook Processing
 
-`registerRoutes()` in `http.ts` handles 31 Stripe events across two webhook types:
+`registerRoutes()` in `http.ts` handles two kinds of Stripe events:
 
-**V1 Snapshot Events (19):**
-
-- Products: `product.created`, `product.updated`
-- Prices: `price.created`, `price.updated`
-- Subscriptions: `customer.subscription.created/updated/deleted`
-- Checkout: `checkout.session.completed`
-- Invoices: `invoice.created/finalized/paid/payment_failed`
-- Payments: `payment_intent.succeeded/payment_failed/canceled`
-- Payouts: `payout.created/updated/paid/failed`
+**V1 Snapshot Events:** products, prices, subscriptions, checkout, invoices,
+payments, payouts, refunds and disputes update the component's tables. Renewal
+schedules, upcoming invoices, saved payment methods and transfers are forwarded
+to app callbacks only. The
+[event reference](../docs/webhooks.md#supported-events) lists each event.
 
 **V2 Thin Events (12):**
 

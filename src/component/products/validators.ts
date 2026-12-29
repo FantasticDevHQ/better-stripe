@@ -26,6 +26,8 @@ export const productFields = {
   name: v.string(),
   description: v.optional(v.string()),
   active: v.boolean(),
+  /** Stripe event `created` (epoch seconds) of the deletion, once deleted. */
+  deletedAt: v.optional(v.number()),
   metadata: v.optional(v.any()),
 };
 
@@ -49,6 +51,8 @@ export const priceFields = {
   unitAmount: v.number(),
   currency: v.string(),
   active: v.boolean(),
+  /** Stripe event `created` (epoch seconds) of the deletion, once deleted. */
+  deletedAt: v.optional(v.number()),
   type: priceTypeValidator,
   interval: priceIntervalValidator,
   intervalCount: v.optional(v.number()),

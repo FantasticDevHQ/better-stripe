@@ -1,5 +1,29 @@
 # Webhooks and triggers
 
+## How an event reaches your app
+
+There are three layers. An event has to pass the first one to reach the others.
+
+1. **Subscription.** Stripe only sends the events selected on your endpoint.
+   `setupEventDestination` selects `BETTER_STRIPE_WEBHOOK_EVENTS` by default. Pass
+   `enabledEvents` to
+   [receive any other Stripe event](#receive-other-stripe-events). After an upgrade,
+   [add new events to existing endpoints](#adding-new-events-to-an-existing-endpoint).
+2. **Mirrored tables.** For most default events the component updates its own
+   tables, so you can query current state without calling Stripe.
+   [Ordering rules](#supported-events) stop a late event from undoing newer state.
+   Your [sync triggers](#synctriggers) run in the same transaction through
+   `syncWebhook`, and [async hooks](#asynchooks) run afterwards.
+3. **Forwarding.** Every verified event also goes to your `onEvent` and
+   `events[type]` callbacks, whether or not it updated a table. For
+   **passthrough** events this is the only thing that happens: the component
+   verifies the signature, records the event so a repeat delivery is skipped, and
+   calls you. Use [`retryOnHookError`](#required-v1-hook-delivery) when a callback
+   must succeed.
+
+The [event reference](#supported-events) shows which events are mirrored and which
+are passthrough.
+
 ## Webhook API
 
 ### registerRoutes
@@ -53,6 +77,51 @@ snapshot versions and customer-preview event scopes instead of silently
 migrating them. Preserve the original destination and signing secret until its
 explicit replacement is configured. See [preview webhook migration](accounts-v2-preview.md).
 
+#### Adding new events to an existing endpoint
+
+Updating the package does not change an endpoint that already exists at Stripe.
+When a release adds events, such as `checkout.session.expired`, deploy the new
+version first, then add the events to each environment's snapshot endpoint:
+
+- **Created with `setupEventDestination`:** run the same call again. It updates
+  the existing destination in place and keeps its signing secret. The event list
+  is replaced, so if you pass your own `enabledEvents`, add the new events there.
+- **Created with `createWebhookEndpoint`:** run it again only if you can replace
+  the signing secret. It deletes the endpoint and creates a new one, so store the
+  returned `secret` as `STRIPE_WEBHOOK_SECRET`. To keep the secret, use the
+  Dashboard instead.
+- **Created in the Dashboard:** edit the endpoint and select the events.
+
+The default snapshot destination receives your own account's events only. If you
+create Checkout Sessions directly on connected accounts, also add the events to
+the endpoint that listens to connected accounts. Events that happened before the
+endpoint was updated are not sent again.
+
+#### Receive other Stripe events
+
+The handler forwards any verified event, not only the defaults. Add the events you
+need to the default list and handle them in `events` or `onEvent`:
+
+```ts
+await stripe.setupEventDestination(ctx, {
+  url: webhookUrl,
+  eventPayload: "snapshot",
+  enabledEvents: [...BETTER_STRIPE_WEBHOOK_EVENTS, "customer.updated"],
+});
+
+stripe.registerRoutes(http, {
+  // ...
+  events: {
+    "customer.updated": async (ctx, event) => {
+      // Your own handling.
+    },
+  },
+});
+```
+
+`enabledEvents` replaces the whole list, so keep the defaults in it: the component
+needs them to keep its tables current.
+
 The instance method `stripe.registerRoutes` inherits the configured SDK key and
 API version. Standalone `registerRoutes(http, components.betterStripe, config)`
 remains available; supply the same `stripeApiVersion` explicitly for a preview client.
@@ -66,6 +135,7 @@ The example app includes an `/admin/setup` page that handles webhook creation, e
 ```typescript
 import {
   BETTER_STRIPE_WEBHOOK_EVENTS, // Default V1 snapshot event names
+  BETTER_STRIPE_PASSTHROUGH_EVENTS, // The subset that is only forwarded to your callbacks
   BETTER_STRIPE_V2_WEBHOOK_EVENTS, // Default Connect V2 thin event names
   ALL_BETTER_STRIPE_EVENTS, // Combined defaults, not every optional event handler
 } from "@fantastic.dev/better-stripe";
@@ -121,7 +191,7 @@ The component maintains a `webhookEvents` table that tracks every event by its S
 - **Retry recovery** -- events whose processing failed (and rolled back) are reprocessed when Stripe retries, instead of deduplicating forever
 - **Crash recovery** -- if a delivery dies mid-processing (timeout, restart), the `processing` row goes stale after 10 minutes and the event is reprocessed on Stripe's next retry instead of deduplicating forever
 - **Failure tracking** -- failed events are marked with status and error message
-- **Observability** -- all events (including unsupported types) are logged with `ignored` status
+- **Observability** -- every event is recorded, including passthrough and unsupported types
 
 Rows are kept until you prune them; see [Ledger retention](#ledger-retention).
 
@@ -204,14 +274,21 @@ after newer ones. What the component does about it depends on the object:
   a 200. A late `customer.subscription.updated` can therefore no longer
   reactivate a subscription that `customer.subscription.deleted` already
   canceled.
+- **A finished checkout session stays finished.** A stored `complete` session is
+  never changed to `expired` or `open`, and an `expired` session is never
+  reopened. A late write only fills in fields the row does not have yet. The same
+  rule applies to a direct `upsertCheckoutSession` call.
 - **Money-moving invoice and payment steps re-fetch from Stripe.** Platform-fee
   collection and split transfers read the current invoice, PaymentIntent or
   charge from Stripe before acting and guard with idempotency markers, so a
   stale or replayed snapshot cannot collect or transfer twice.
-- **Mirrored `invoices` and `payments` rows are not ordering-protected.** Their
-  status and amounts are written from the delivered snapshot, so the last
-  delivery wins. Read the object from Stripe before making a decision that
-  depends on an exact invoice or payment status.
+- **Finished invoices and payments stay finished.** A `paid` or `void` invoice, and
+  a `succeeded` or `canceled` payment, is never moved back by a late event. An
+  `uncollectible` invoice can still become `paid` or `void`. The late event runs no
+  sync trigger. Before a final status, the last delivery wins, so read the object
+  from Stripe if you need the exact state of an unfinished invoice or payment.
+- **Deleted products and prices stay deleted.** An event from before the deletion
+  does not reactivate the row.
 - **Accounts V2 thin events** carry no state at all; the component always
   fetches the latest account.
 
@@ -246,21 +323,130 @@ Limits to be aware of:
 - `v2.core.account_person.created`, `.updated`
 - `v2.core.account_link.returned`
 
-**Billing (snapshot events -- payload contains full state):**
+**V1 snapshot events (payload contains the full object).** These are the defaults in
+`BETTER_STRIPE_WEBHOOK_EVENTS`. All of them are also forwarded to `onEvent` and
+`events[type]`.
 
-- `checkout.session.completed` -- payment checkouts also store their line items on the linked payment (read from Stripe, so the key needs Checkout Session read access)
-- `customer.subscription.created`, `.updated`, `.deleted`, `.trial_will_end`
-- `invoice.created`, `.finalized`, `.paid`, `.payment_failed`
-- `payment_intent.succeeded`, `.payment_failed`, `.canceled`
-- `payout.created`, `.updated`, `.paid`, `.failed`, `.canceled`
-
-- `refund.created`, `.updated`, `.failed`
-- `application_fee.refunded` -- keeps `feeCollectedAmount`/`feeRefundedAmount` accurate on the linked payment
-- `charge.dispute.created`, `.updated`, `.closed`, `.funds_withdrawn`, `.funds_reinstated`
-- `product.created`, `.updated`
-- `price.created`, `.updated`
+| Event                                      | Updates               | Notes                                                                                                                                         |
+| ------------------------------------------ | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `checkout.session.completed`               | `checkoutSessions`    | Payment checkouts also store their line items on the linked payment. They are read from Stripe, so the key needs Checkout Session read access |
+| `checkout.session.expired`                 | `checkoutSessions`    | Sets `expired`; see [Expired checkout sessions](#expired-checkout-sessions)                                                                   |
+| `checkout.session.async_payment_succeeded` | `checkoutSessions`    | Sets `paymentStatus: "paid"`; see [Delayed payment methods](#delayed-payment-methods)                                                         |
+| `checkout.session.async_payment_failed`    | `checkoutSessions`    | Keeps `paymentStatus: "unpaid"`                                                                                                               |
+| `customer.subscription.created`            | `subscriptions`       |                                                                                                                                               |
+| `customer.subscription.updated`            | `subscriptions`       |                                                                                                                                               |
+| `customer.subscription.deleted`            | `subscriptions`       | Sets `canceled`                                                                                                                               |
+| `customer.subscription.trial_will_end`     | `subscriptions`       |                                                                                                                                               |
+| `customer.subscription.paused`             | `subscriptions`       | A trial ended without a payment method; sets `paused`                                                                                         |
+| `customer.subscription.resumed`            | `subscriptions`       |                                                                                                                                               |
+| `invoice.created`                          | `invoices`            | Also applies fixed or tiered platform fees and the statement descriptor                                                                       |
+| `invoice.finalized`                        | `invoices`            |                                                                                                                                               |
+| `invoice.paid`                             | `invoices`            | Also collects first-invoice fees and pays split recipients                                                                                    |
+| `invoice.payment_failed`                   | `invoices`            |                                                                                                                                               |
+| `invoice.payment_action_required`          | `invoices`            | The customer must authenticate the payment                                                                                                    |
+| `invoice.voided`                           | `invoices`            | Sets `void`                                                                                                                                   |
+| `invoice.marked_uncollectible`             | `invoices`            | Sets `uncollectible`                                                                                                                          |
+| `payment_intent.succeeded`                 | `payments`            | Also collects per-charge fees and pays split recipients                                                                                       |
+| `payment_intent.payment_failed`            | `payments`            |                                                                                                                                               |
+| `payment_intent.canceled`                  | `payments`            |                                                                                                                                               |
+| `payment_intent.requires_action`           | `payments`            | See [Payments in progress](#payments-in-progress)                                                                                             |
+| `payment_intent.processing`                | `payments`            | See [Payments in progress](#payments-in-progress)                                                                                             |
+| `payout.created`                           | `payouts`             |                                                                                                                                               |
+| `payout.updated`                           | `payouts`             |                                                                                                                                               |
+| `payout.paid`                              | `payouts`             |                                                                                                                                               |
+| `payout.failed`                            | `payouts`             |                                                                                                                                               |
+| `payout.canceled`                          | `payouts`             |                                                                                                                                               |
+| `refund.created`                           | `refunds`, `payments` |                                                                                                                                               |
+| `refund.updated`                           | `refunds`, `payments` |                                                                                                                                               |
+| `refund.failed`                            | `refunds`, `payments` |                                                                                                                                               |
+| `application_fee.refunded`                 | `payments`            | Keeps `feeCollectedAmount` and `feeRefundedAmount` accurate                                                                                   |
+| `charge.dispute.created`                   | `disputes`            |                                                                                                                                               |
+| `charge.dispute.updated`                   | `disputes`            |                                                                                                                                               |
+| `charge.dispute.closed`                    | `disputes`            |                                                                                                                                               |
+| `charge.dispute.funds_withdrawn`           | `disputes`            |                                                                                                                                               |
+| `charge.dispute.funds_reinstated`          | `disputes`            |                                                                                                                                               |
+| `product.created`                          | `products`            |                                                                                                                                               |
+| `product.updated`                          | `products`            |                                                                                                                                               |
+| `product.deleted`                          | `products`            | Keeps the row; sets `active: false` and `deletedAt`                                                                                           |
+| `price.created`                            | `prices`              | Fixed prices only                                                                                                                             |
+| `price.updated`                            | `prices`              | Fixed prices only                                                                                                                             |
+| `price.deleted`                            | `prices`              | Keeps the row; sets `active: false` and `deletedAt`                                                                                           |
+| `subscription_schedule.updated`            | Passthrough           | A scheduled renewal change was edited                                                                                                         |
+| `subscription_schedule.completed`          | Passthrough           |                                                                                                                                               |
+| `subscription_schedule.released`           | Passthrough           | The subscription continues without the schedule                                                                                               |
+| `subscription_schedule.canceled`           | Passthrough           |                                                                                                                                               |
+| `invoice.upcoming`                         | Passthrough           | A preview of the next renewal. It has no invoice ID                                                                                           |
+| `setup_intent.succeeded`                   | Passthrough           | A payment method was saved                                                                                                                    |
+| `setup_intent.setup_failed`                | Passthrough           |                                                                                                                                               |
+| `payment_method.attached`                  | Passthrough           |                                                                                                                                               |
+| `payment_method.detached`                  | Passthrough           |                                                                                                                                               |
+| `payment_method.automatically_updated`     | Passthrough           | The card network supplied new card details                                                                                                    |
+| `transfer.created`                         | Passthrough           | The component records transfers when it creates them                                                                                          |
+| `transfer.reversed`                        | Passthrough           |                                                                                                                                               |
 
 Note: Subscription and invoice events use v1 Billing API event names even when the billing entity is a V2 account referenced via `customer_account`.
+
+#### Expired checkout sessions
+
+Stripe sends `checkout.session.expired` when an open session times out or is
+expired through the API or Dashboard. The component sets the stored session's
+`status` to `expired` and keeps its user, organization and metadata. This works
+for payment and subscription sessions, on the platform or a connected account.
+It never creates a payment or subscription, and no `checkoutSession.onCompleted`
+trigger or `onCheckoutCompleted` hook runs.
+
+React to it with `onEvent` or a typed event callback, for example to release
+reserved stock. Add it to `retryOnHookError` if the callback must succeed:
+
+```ts
+stripe.registerRoutes(http, {
+  // ...
+  events: {
+    "checkout.session.expired": async (ctx, event) => {
+      const session = event.data.object as Stripe.Checkout.Session;
+      await ctx.runMutation(internal.orders.releaseHold, {
+        stripeSessionId: session.id,
+      });
+    },
+  },
+  retryOnHookError: (event) => event.type === "checkout.session.expired",
+});
+```
+
+Callbacks receive every verified event, even one that arrives late, so make them
+idempotent and read the stored session if its current status matters.
+
+Endpoints created before this event was supported need it added once; see
+[Adding new events to an existing endpoint](#adding-new-events-to-an-existing-endpoint).
+
+#### Delayed payment methods
+
+Some payment methods, such as bank debits, settle days after checkout. The session
+is `complete` right away, with `paymentStatus: "unpaid"`, so
+`checkoutSession.onCompleted` and `onCheckoutCompleted` run **before the money
+arrives**. If you accept these methods, check `paymentStatus` there and deliver only
+when it is `"paid"` or `"no_payment_required"`. Otherwise deliver from
+`events["checkout.session.async_payment_succeeded"]`, and tell the customer about a
+failure from `events["checkout.session.async_payment_failed"]`. Neither event runs
+the completed trigger again. A session stored before the webhook arrived, or by an
+older version, has no `paymentStatus`.
+
+#### Payments in progress
+
+`payment_intent.requires_action` and `payment_intent.processing` store the payment
+before its outcome is known, for example during 3D Secure or a bank debit. The row
+has `isAwaitingOutcome: true` until the first success, failure or cancellation.
+`payment.onCreate` waits for that outcome and still runs once, so an unfinished
+payment is never announced as a new one. Always check `status === "succeeded"`
+before you treat a payment row as paid.
+
+#### Deleted products and prices
+
+The row stays, because subscriptions, prices and your own data can refer to it. It
+becomes `active: false` with a `deletedAt` time, and `product.onUpdate` or
+`price.onUpdate` runs. Reads that filter on `active` no longer return it.
+
+#### Payout cancellations
 
 Dedicated payout cancellations use the same signed V1 endpoint, payout record
 and connected-account association as other payout events. Generic `onEvent`
@@ -394,7 +580,7 @@ Exactly one hook (at most) is scheduled per event:
 | `charge.dispute.created`                          | `afterDisputeCreated`       |
 | `charge.dispute.closed`                           | `afterDisputeClosed`        |
 
-All other processed events (e.g. `payment_intent.canceled`, `payout.failed`, `invoice.created`, `refund.updated`, `charge.dispute.funds_withdrawn`) update the component tables but schedule no hook.
+All other mirrored events (e.g. `checkout.session.expired`, `payment_intent.canceled`, `customer.subscription.paused`, `invoice.voided`, `refund.updated`) update the component tables but schedule no hook. Passthrough events do neither. Use `events[type]` for both.
 
 > **Note:** async hooks should be idempotent. Duplicate delivery is possible in rare ledger-failure cases (e.g. the event is processed and the hook scheduled, but the ledger update fails and Stripe redelivers).
 

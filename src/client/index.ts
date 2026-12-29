@@ -30,6 +30,7 @@ import type {
   AccountByStripeIdOptions,
   SubscriptionByStripeIdOptions,
 } from "./originalIdReadOptions.js";
+import { announceCheckout, announcePayment } from "./webhooks/announceOnce.js";
 import { refundReconciliationResult } from "./webhooks/refundReconciliationValidators.js";
 import type { RefundReconciliationResult } from "./webhooks/refundReconciliationValidators.js";
 import { reconcileRefundAndTrigger } from "./webhooks/refundReconciliation.js";
@@ -270,6 +271,7 @@ export {
 export {
   ALL_BETTER_STRIPE_EVENTS,
   BETTER_STRIPE_V2_WEBHOOK_EVENTS,
+  BETTER_STRIPE_PASSTHROUGH_EVENTS,
   BETTER_STRIPE_WEBHOOK_EVENTS,
 } from "./utils/webhookEndpoints.js";
 export type {
@@ -1631,7 +1633,6 @@ export class BetterStripe extends ClassOwnedActionRoot {
           }
         : undefined;
 
-    const onCheckoutCompleted = triggers?.checkoutSession?.onCompleted;
     const onSubscriptionDeleted = triggers?.subscription?.onDelete;
 
     /**
@@ -1727,18 +1728,7 @@ export class BetterStripe extends ClassOwnedActionRoot {
             idField: "stripeSessionId",
             upsert: DISPATCHER_UPSERT_PATHS.checkoutSessionUpserted,
           },
-          onCheckoutCompleted
-            ? async (innerCtx, newDoc, oldDoc) => {
-                // Fire onCompleted exactly once: on the transition into
-                // "complete".
-                if (
-                  newDoc.status === "complete" &&
-                  oldDoc?.status !== "complete"
-                ) {
-                  await onCheckoutCompleted(innerCtx, newDoc);
-                }
-              }
-            : undefined,
+          announceCheckout(triggers?.checkoutSession?.onCompleted),
           record,
         ),
       invoiceUpserted: (ctx, record) =>
@@ -1767,8 +1757,7 @@ export class BetterStripe extends ClassOwnedActionRoot {
             idField: "stripePaymentIntentId",
             upsert: DISPATCHER_UPSERT_PATHS.paymentUpserted,
           },
-          // SyncTriggers.payment has no onUpdate
-          splitCreateUpdate(triggers?.payment?.onCreate, undefined),
+          announcePayment(triggers?.payment?.onCreate),
           record,
         ),
       payoutReconciled: (ctx, record) =>

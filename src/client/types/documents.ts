@@ -14,6 +14,7 @@
 import type Stripe from "stripe";
 
 import type {
+  CheckoutPaymentStatus,
   CheckoutSessionMode,
   CheckoutSessionStatus,
   SubscriptionStatus,
@@ -85,6 +86,8 @@ export type StripeComponentPayment = {
   feeRefundedAmount?: number;
   chargeType?: ChargeType;
   splitRecipients?: SplitRecipient[];
+  /** True until the first success, failure or cancellation is recorded. */
+  isAwaitingOutcome?: boolean;
   /** Set once the payment's `checkout.session.completed` event is processed. */
   lineItems?: StripeComponentPaymentLineItem[];
   metadata?: Record<string, unknown>;
@@ -159,6 +162,8 @@ export type StripeComponentProduct = {
   name: string;
   description?: string;
   active: boolean;
+  /** When Stripe deleted the object (epoch seconds). Deleted rows stay, inactive. */
+  deletedAt?: number;
   metadata?: Record<string, unknown>;
 };
 
@@ -172,6 +177,8 @@ export type StripeComponentPrice = {
   unitAmount: number;
   currency: string;
   active: boolean;
+  /** When Stripe deleted the object (epoch seconds). Deleted rows stay, inactive. */
+  deletedAt?: number;
   type: PriceType;
   interval?: "day" | "week" | "month" | "year";
   intervalCount?: number;
@@ -210,6 +217,8 @@ export type StripeComponentCheckoutSession = {
   accountId?: string;
   mode: CheckoutSessionMode;
   status: CheckoutSessionStatus;
+  /** `complete` sessions stay `unpaid` until a delayed payment method settles. */
+  paymentStatus?: CheckoutPaymentStatus;
   clientSecret?: string;
   url?: string;
   priceId?: string;

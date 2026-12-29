@@ -60,6 +60,9 @@ export const paymentFields = {
   refundedAmount: v.optional(v.number()),
   // Derived flag; undefined when nothing has been refunded.
   refundStatus: v.optional(paymentRefundStatusValidator),
+  // Set while the row has only seen in-progress events (`requires_action`,
+  // `processing`); cleared by the first success, failure or cancellation.
+  isAwaitingOutcome: v.optional(v.boolean()),
   // Recorded from the payment's completed Checkout Session, when it has one.
   lineItems: v.optional(v.array(paymentLineItemValidator)),
   ...feeRoutingFields,

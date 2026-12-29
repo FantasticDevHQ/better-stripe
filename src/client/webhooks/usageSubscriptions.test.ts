@@ -116,6 +116,42 @@ it("records managed paid invoice observations without treating paid status as ne
       .every((call) => call.method === "GET"),
   ).toBe(true);
 });
+it("does not observe an upcoming invoice, which has no ID", async () => {
+  const f = fixture(),
+    client = new BetterStripe(f.component);
+  await f.t.action((ctx) =>
+    client.usage.ensureSubscription(ctx as RunCtx, request, {
+      stripeSecretKey: "sk_test_subscription",
+      httpClient: f.httpClient,
+    }),
+  );
+  const calls = f.calls.length;
+  await f.t.action((ctx) =>
+    syncManagedUsageEvent(
+      {
+        ctx,
+        component: f.component,
+        stripe: f.stripe,
+        webhookSecret: "whsec_fixture",
+      } as WebhookContext,
+      {
+        type: "invoice.upcoming",
+        livemode: false,
+        data: {
+          object: {
+            parent: {
+              subscription_details: {
+                subscription: "sub_calls",
+                metadata: f.state.native!.metadata,
+              },
+            },
+          },
+        },
+      } as unknown as Stripe.Event,
+    ),
+  );
+  expect(f.calls).toHaveLength(calls);
+});
 it("leaves existing fixed-price flows untouched and rejects foreign managed event context", async () => {
   const f = fixture();
   await f.t.action((ctx) =>

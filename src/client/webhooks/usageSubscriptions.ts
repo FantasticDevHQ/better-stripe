@@ -14,7 +14,9 @@ export async function syncManagedUsageEvent(
 ) {
   const object = event.data.object;
   const subscriptionEvent = event.type.startsWith("customer.subscription.");
-  const invoiceEvent = event.type.startsWith("invoice.");
+  // An upcoming invoice is a preview without an ID, so it cannot be observed.
+  const invoiceEvent =
+    event.type.startsWith("invoice.") && event.type !== "invoice.upcoming";
   if (!subscriptionEvent && !invoiceEvent) return;
   const sub = subscriptionEvent ? (object as Stripe.Subscription) : null;
   const invoice = invoiceEvent ? (object as Stripe.Invoice) : null;

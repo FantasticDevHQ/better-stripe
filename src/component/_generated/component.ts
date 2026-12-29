@@ -1789,6 +1789,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             metadata?: any;
             mode: "payment" | "subscription" | "setup";
             orgId?: string;
+            paymentStatus?: "unpaid" | "paid" | "no_payment_required";
             priceId?: string;
             splitRecipients?: Array<{
               amount?: number;
@@ -1837,7 +1838,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             subscriptionId?: string;
             userId: string;
           },
-          null,
+          null | "stale",
           Name
         >;
         upsertSubscription: FunctionReference<
@@ -1955,6 +1956,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             metadata?: any;
             mode: "payment" | "subscription" | "setup";
             orgId?: string;
+            paymentStatus?: "unpaid" | "paid" | "no_payment_required";
             priceId?: string;
             splitRecipients?: Array<{
               amount?: number;
@@ -1988,6 +1990,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             metadata?: any;
             mode: "payment" | "subscription" | "setup";
             orgId?: string;
+            paymentStatus?: "unpaid" | "paid" | "no_payment_required";
             priceId?: string;
             splitRecipients?: Array<{
               amount?: number;
@@ -2180,6 +2183,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             metadata?: any;
             mode: "payment" | "subscription" | "setup";
             orgId?: string;
+            paymentStatus?: "unpaid" | "paid" | "no_payment_required";
             priceId?: string;
             splitRecipients?: Array<{
               amount?: number;
@@ -2540,6 +2544,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               metadata?: any;
               mode: "payment" | "subscription" | "setup";
               orgId?: string;
+              paymentStatus?: "unpaid" | "paid" | "no_payment_required";
               priceId?: string;
               splitRecipients?: Array<{
                 amount?: number;
@@ -2774,6 +2779,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             destinationAccountId?: string;
             feeCollectedAmount?: number;
             feeRefundedAmount?: number;
+            isAwaitingOutcome?: boolean;
             metadata?: any;
             orgId?: string;
             splitRecipients?: Array<{
@@ -2791,7 +2797,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             stripePaymentIntentId: string;
             userId: string;
           },
-          null,
+          null | "stale",
           Name
         >;
         upsertPayout: FunctionReference<
@@ -3028,6 +3034,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             destinationAccountId?: string;
             feeCollectedAmount?: number;
             feeRefundedAmount?: number;
+            isAwaitingOutcome?: boolean;
             lineItems?: Array<{
               amountTotal: number;
               quantity: number;
@@ -7563,6 +7570,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           {
             accountId?: string;
             active: boolean;
+            deletedAt?: number;
             description?: string;
             metadata?: any;
             name: string;
@@ -7577,6 +7585,8 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           {
             active: boolean;
             currency: string;
+            deletedAt?: number;
+            eventCreated?: number;
             interval?: "day" | "week" | "month" | "year";
             intervalCount?: number;
             metadata?: any;
@@ -7587,7 +7597,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             type: "one_time" | "recurring";
             unitAmount: number;
           },
-          null,
+          null | "stale",
           Name
         >;
         upsertProduct: FunctionReference<
@@ -7596,12 +7606,14 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
           {
             accountId?: string;
             active: boolean;
+            deletedAt?: number;
             description?: string;
+            eventCreated?: number;
             metadata?: any;
             name: string;
             stripeProductId: string;
           },
-          null,
+          null | "stale",
           Name
         >;
       };
@@ -7615,6 +7627,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             _id: string;
             active: boolean;
             currency: string;
+            deletedAt?: number;
             interval?: "day" | "week" | "month" | "year";
             intervalCount?: number;
             metadata?: any;
@@ -7636,6 +7649,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             _id: string;
             active: boolean;
             currency: string;
+            deletedAt?: number;
             interval?: "day" | "week" | "month" | "year";
             intervalCount?: number;
             metadata?: any;
@@ -7659,6 +7673,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 _id: string;
                 active: boolean;
                 currency: string;
+                deletedAt?: number;
                 interval?: "day" | "week" | "month" | "year";
                 intervalCount?: number;
                 metadata?: any;
@@ -7683,6 +7698,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             _id: string;
             accountId?: string;
             active: boolean;
+            deletedAt?: number;
             description?: string;
             metadata?: any;
             name: string;
@@ -7699,6 +7715,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             _id: string;
             accountId?: string;
             active: boolean;
+            deletedAt?: number;
             description?: string;
             metadata?: any;
             name: string;
@@ -7717,6 +7734,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
                 _id: string;
                 accountId?: string;
                 active: boolean;
+                deletedAt?: number;
                 description?: string;
                 metadata?: any;
                 name: string;
@@ -7736,6 +7754,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             _id: string;
             active: boolean;
             currency: string;
+            deletedAt?: number;
             interval?: "day" | "week" | "month" | "year";
             intervalCount?: number;
             metadata?: any;
@@ -7757,6 +7776,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             _id: string;
             active: boolean;
             currency: string;
+            deletedAt?: number;
             interval?: "day" | "week" | "month" | "year";
             intervalCount?: number;
             metadata?: any;
@@ -7778,6 +7798,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
             _id: string;
             accountId?: string;
             active: boolean;
+            deletedAt?: number;
             description?: string;
             metadata?: any;
             name: string;
@@ -7809,6 +7830,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               _id: string;
               active: boolean;
               currency: string;
+              deletedAt?: number;
               interval?: "day" | "week" | "month" | "year";
               intervalCount?: number;
               metadata?: any;
@@ -7847,6 +7869,7 @@ export type ComponentApi<Name extends string | undefined = string | undefined> =
               _id: string;
               accountId?: string;
               active: boolean;
+              deletedAt?: number;
               description?: string;
               metadata?: any;
               name: string;

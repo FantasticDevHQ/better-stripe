@@ -310,6 +310,21 @@ on.
 - The stored checkout session's `priceId` is the first line's price.
 - With a fee on a destination charge, `amount` is the total of all lines.
 
+#### Checkout session status
+
+A stored checkout session starts as `open` and ends as `complete` or `expired`.
+`checkout.session.completed` and `checkout.session.expired` webhooks keep it
+current, including when Stripe expires a session on its own or someone expires it
+in the Dashboard. A finished session is never reopened, and a `complete` session
+never becomes `expired`. See
+[Expired checkout sessions](webhooks.md#expired-checkout-sessions). Existing
+webhook endpoints need `checkout.session.expired`
+[added once](webhooks.md#adding-new-events-to-an-existing-endpoint).
+
+`paymentStatus` is set by these webhooks and is `paid`, `unpaid` or
+`no_payment_required`. A `complete` session can still be `unpaid` while a bank debit
+settles; see [Delayed payment methods](webhooks.md#delayed-payment-methods).
+
 #### One-time Checkout statement suffix
 
 `createCheckoutSession` and `checkoutRequests.prepare` accept
@@ -750,6 +765,17 @@ Refunds denormalize cumulative state onto the linked `payments` row (`refundedAm
 | `pruneWebhookEvents(ctx, { olderThanMs?, limit? })`                                       | Delete one batch of old terminal webhook-ledger rows; returns `{ deleted, hasMore }` |
 | `clearAll(ctx)`                                                                           | Dev/test reset: delete every component row. Test-mode keys only                      |
 | `webhookHandlers()`                                                                       | Returns the `{ syncWebhook, asyncWebhook }` pair to export from a Convex module      |
+
+`setupEventDestination` with `eventPayload: "snapshot"` subscribes to
+`BETTER_STRIPE_WEBHOOK_EVENTS`. Run it again after an upgrade to add newly supported
+events to the same endpoint. To receive any other Stripe event, pass
+`enabledEvents: [...BETTER_STRIPE_WEBHOOK_EVENTS, "customer.updated"]`; the list you
+pass replaces the default. Default events either update a component table or are
+passthrough events (`BETTER_STRIPE_PASSTHROUGH_EVENTS`), such as
+`subscription_schedule.updated` and `setup_intent.succeeded`. Both kinds reach your
+`onEvent` and `events[type]` callbacks. See
+[How an event reaches your app](webhooks.md#how-an-event-reaches-your-app) and the
+[event reference](webhooks.md#supported-events).
 
 `pruneWebhookEvents` defaults to a 30-day retention window and 500 rows per
 call, rejects a window under three days, and clamps `limit` to 1,000. Loop while

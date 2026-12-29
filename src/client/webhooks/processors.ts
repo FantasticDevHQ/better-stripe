@@ -14,6 +14,7 @@ import { validateStatementDescriptorSuffix } from "../core/descriptors.js";
 import { computeFee } from "../core/fees.js";
 import type { PlatformFeeConfig } from "../types.js";
 import { resolveOwnerAccount } from "../utils/owner.js";
+import { BETTER_STRIPE_PASSTHROUGH_EVENTS } from "../utils/webhookEndpoints.js";
 import {
   type WebhookContext,
   componentRef,
@@ -23,6 +24,10 @@ import {
   epochToIso,
   extractIdentifiers,
 } from "./helpers.js";
+
+const PASSTHROUGH_EVENTS: ReadonlySet<string> = new Set(
+  BETTER_STRIPE_PASSTHROUGH_EVENTS,
+);
 
 // =============================================================================
 // EVENT PROCESSOR
@@ -39,15 +44,19 @@ export async function processEvent(
   switch (event.type) {
     case "product.created":
     case "product.updated":
-      await handleProductEvent(whCtx, obj as Stripe.Product);
+    case "product.deleted":
+      await handleProductEvent(whCtx, obj as Stripe.Product, event);
       break;
     case "price.created":
     case "price.updated":
-      await handlePriceEvent(whCtx, obj as Stripe.Price);
+    case "price.deleted":
+      await handlePriceEvent(whCtx, obj as Stripe.Price, event);
       break;
     case "customer.subscription.created":
     case "customer.subscription.updated":
     case "customer.subscription.trial_will_end":
+    case "customer.subscription.paused":
+    case "customer.subscription.resumed":
       await upsertSubscriptionFromStripe(
         whCtx,
         obj as Stripe.Subscription,
@@ -64,12 +73,18 @@ export async function processEvent(
       );
       break;
     case "checkout.session.completed":
+    case "checkout.session.async_payment_succeeded":
       await handleCheckoutEvent(whCtx, obj as Stripe.Checkout.Session);
       await recordCheckoutLineItems(
         whCtx,
         obj as Stripe.Checkout.Session,
         event.account,
       );
+      break;
+    case "checkout.session.expired":
+    case "checkout.session.async_payment_failed":
+      // Nothing was paid, so there are no payment line items to record.
+      await handleCheckoutEvent(whCtx, obj as Stripe.Checkout.Session);
       break;
     case "invoice.created":
       // Apply a per-invoice fixed/tier platform fee before finalization, then
@@ -92,6 +107,9 @@ export async function processEvent(
       break;
     case "invoice.finalized":
     case "invoice.payment_failed":
+    case "invoice.payment_action_required":
+    case "invoice.voided":
+    case "invoice.marked_uncollectible":
       await upsertInvoiceFromStripe(whCtx, obj as Stripe.Invoice);
       break;
     case "payment_intent.succeeded": {
@@ -107,6 +125,15 @@ export async function processEvent(
     case "payment_intent.payment_failed":
     case "payment_intent.canceled":
       await upsertPaymentFromStripe(whCtx, obj as Stripe.PaymentIntent);
+      break;
+    case "payment_intent.requires_action":
+    case "payment_intent.processing":
+      await upsertPaymentFromStripe(
+        whCtx,
+        obj as Stripe.PaymentIntent,
+        undefined,
+        true,
+      );
       break;
     case "payout.created":
     case "payout.updated":
@@ -137,7 +164,8 @@ export async function processEvent(
       );
       break;
     default:
-      console.info(`[better-stripe] Unhandled event type: ${event.type}`);
+      if (!PASSTHROUGH_EVENTS.has(event.type))
+        console.info(`[better-stripe] Unhandled event type: ${event.type}`);
   }
 }
 
@@ -148,9 +176,21 @@ export async function processEvent(
 // Connect products may include an `account` field not present in base SDK types
 type ConnectProduct = Stripe.Product & { account?: string };
 
+/**
+ * Deleted products and prices keep their row, inactive, because prices,
+ * subscriptions and app data still refer to it. The deletion time stops an
+ * older created/updated event from reactivating the row.
+ */
+function catalogState(active: boolean, event: Stripe.Event) {
+  return event.type === "product.deleted" || event.type === "price.deleted"
+    ? { active: false, deletedAt: event.created, eventCreated: event.created }
+    : { active, eventCreated: event.created };
+}
+
 async function handleProductEvent(
   whCtx: WebhookContext,
   product: Stripe.Product,
+  event: Stripe.Event,
 ): Promise<void> {
   const productAccount = (product as ConnectProduct).account;
 
@@ -159,7 +199,7 @@ async function handleProductEvent(
     accountId: typeof productAccount === "string" ? productAccount : undefined,
     name: product.name,
     description: product.description ?? undefined,
-    active: product.active,
+    ...catalogState(product.active, event),
     metadata: product.metadata ?? undefined,
   });
 }
@@ -167,6 +207,7 @@ async function handleProductEvent(
 async function handlePriceEvent(
   whCtx: WebhookContext,
   price: Stripe.Price,
+  event: Stripe.Event,
 ): Promise<void> {
   if (!isFixedPrice(price)) return;
   const { ctx, component, stripe } = whCtx;
@@ -219,7 +260,7 @@ async function handlePriceEvent(
     nickname: price.nickname ?? undefined,
     unitAmount: price.unit_amount ?? 0,
     currency: price.currency,
-    active: price.active,
+    ...catalogState(price.active, event),
     type: price.type,
     interval: price.recurring?.interval,
     intervalCount: price.recurring?.interval_count ?? undefined,
@@ -306,6 +347,7 @@ async function handleCheckoutEvent(
     accountId: resolveOwnerAccount(session) ?? undefined,
     mode: (session.mode ?? "payment") as "payment" | "subscription" | "setup",
     status: (session.status ?? "open") as "open" | "complete" | "expired",
+    paymentStatus: session.payment_status ?? undefined,
     clientSecret: session.client_secret ?? undefined,
     url: session.url ?? undefined,
     priceId,
@@ -875,6 +917,8 @@ async function upsertPaymentFromStripe(
   whCtx: WebhookContext,
   paymentIntent: Stripe.PaymentIntent,
   perChargeFee?: number,
+  /** The payment is still in progress: its row must not announce a payment. */
+  isAwaitingOutcome?: boolean,
 ): Promise<void> {
   const { userId, orgId } = extractIdentifiers(
     paymentIntent.metadata as Record<string, string> | null,
@@ -909,6 +953,7 @@ async function upsertPaymentFromStripe(
     // A per-charge fee is collected via transfer reversal (BTS-60), so it never
     // appears as application_fee_amount on the intent — merge it in directly.
     ...(perChargeFee !== undefined ? { feeCollectedAmount: perChargeFee } : {}),
+    ...(isAwaitingOutcome ? { isAwaitingOutcome } : {}),
     metadata: paymentIntent.metadata ?? undefined,
   });
 }

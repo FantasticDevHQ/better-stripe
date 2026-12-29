@@ -2,6 +2,28 @@
 
 This guide describes the current source API. Select a reviewed, published package version through the normal release process; a merged PR or local tarball is not proof of npm publication. See the [component migration and release handoff](docs/release-handoff.md) before switching existing financial workers.
 
+## New default webhook events
+
+`BETTER_STRIPE_WEBHOOK_EVENTS` now also covers expired and delayed checkouts,
+payments in progress, more invoice and subscription states, deleted products and
+prices, renewal schedules, upcoming invoices, saved payment methods and transfers.
+Upgrade in this order:
+
+1. Install the new version, regenerate the component bindings and deploy. New fields
+   are optional, so no table migration is needed.
+2. Run `setupEventDestination` again for each environment's snapshot endpoint, or
+   select the events in the Dashboard. Until then nothing new is delivered. See
+   [Adding new events to an existing endpoint](docs/webhooks.md#adding-new-events-to-an-existing-endpoint).
+
+Check these before step 2:
+
+- `onEvent` receives the new events too. Ignore types you do not handle.
+- A payment row can now exist before its outcome is known. `payment.onCreate` still
+  waits for the outcome, but code that reads payment rows must check
+  `status === "succeeded"`.
+- Late events no longer move a finished checkout session, invoice or payment back to
+  an earlier status, and direct upserts follow the same rule.
+
 ## Combined payout eligibility preview
 
 `stripe.payoutPolicy.preview` is an additive server API. Regenerate the component

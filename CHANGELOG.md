@@ -26,6 +26,12 @@
 - Remove internal tracker references from public documentation and add a
   regression check that prevents their reintroduction.
 
+## [0.127.0](https://github.com/FantasticDevHQ/better-stripe/compare/v0.126.4...v0.127.0) (2026-12-29)
+
+### Features
+
+- **webhooks:** cover expired checkouts and the full billing lifecycle ([#558](https://github.com/FantasticDevHQ/better-stripe/issues/558)) ([35922bb](https://github.com/FantasticDevHQ/better-stripe/commit/35922bb06bfe78a77e4370cf083c6d80e29d9fe8))
+
 ## [0.126.4](https://github.com/FantasticDevHQ/better-stripe/compare/v0.126.3...v0.126.4) (2026-12-28)
 
 ### Continuous Integration
